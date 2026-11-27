@@ -47,7 +47,7 @@ export function DestinationPicker({
           size="small"
           value={community?.id ?? "wall"}
           onChange={onChange}
-          suffixIcon={<ChevronDown size={12} />}
+          suffix={<ChevronDown size={12} />}
           options={[
             { value: "wall", label: "Your wall", iconUrl: profile.avatarUrl },
             ...communities.map((item) => ({
