@@ -178,7 +178,11 @@ function CalendarChip({ item, compact = false }: { item: CalendarItem; compact?:
   );
   if (!compact || !item.detail) return chip;
   return (
-    <Popover content={<ChipDetail item={item} detail={item.detail} />} mouseEnterDelay={0.3}>
+    <Popover
+      content={<ChipDetail item={item} detail={item.detail} />}
+      mouseEnterDelay={0.3}
+      arrow={false}
+    >
       {chip}
     </Popover>
   );

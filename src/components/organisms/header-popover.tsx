@@ -28,7 +28,7 @@ export function HeaderPanel({
         onOpenChange={onOpenChange}
         trigger="click"
         placement="bottomRight"
-        arrow={{ pointAtCenter: true }}
+        arrow={false}
         styles={{
           container: {
             padding: 20,
