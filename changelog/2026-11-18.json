@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-18",
+  "versions": ["v0.137.2", "v0.137.3"],
+  "entries": [
+    {
+      "type": "improved",
+      "title": "Twitch clips load faster",
+      "description": "Twitch clips now show placeholder cards while they load and come in smaller batches, so they appear sooner.",
+      "platforms": ["web"]
+    }
+  ]
+}
