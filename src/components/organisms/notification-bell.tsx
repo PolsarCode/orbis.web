@@ -17,6 +17,8 @@ export function NotificationBell({
 }) {
   const pathname = usePathname();
   const unreadCount = useNotificationsStore((state) => state.unreadCount);
+  const unseenCount = useNotificationsStore((state) => state.unseenCount);
+  const markSeen = useNotificationsStore((state) => state.markSeen);
   const markRead = useNotificationsStore((state) => state.markRead);
   const markAllRead = useNotificationsStore((state) => state.markAllRead);
   const [open, setOpen] = useState(false);
@@ -25,13 +27,14 @@ export function NotificationBell({
   const [failed, setFailed] = useState(false);
   const active = open || pathname === "/notifications";
   const label =
-    unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications";
+    unseenCount > 0 ? `Notifications, ${unseenCount} new` : "Notifications";
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
     const { token } = useAuthStore.getState();
     if (!next || !token) return;
 
+    if (unseenCount > 0) markSeen();
     setFailed(false);
     getNotifications(token)
       .then((page) => setItems(page.items.slice(0, HEADER_POPOVER_LIMIT)))
@@ -114,12 +117,12 @@ export function NotificationBell({
         className={`relative cursor-pointer ${className(active)}`}
       >
         <Bell size={20} />
-        {unreadCount > 0 && (
+        {unseenCount > 0 && (
           <span
             aria-hidden
             className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-rail bg-accent px-1 font-sans text-[10px] leading-none font-bold text-accent-foreground"
           >
-            {unreadCount > 99 ? "99+" : unreadCount}
+            {unseenCount > 99 ? "99+" : unseenCount}
           </span>
         )}
       </button>

@@ -6,7 +6,7 @@ import { useMessagesStore } from "@/stores/messages-store";
 import { useNotificationsStore } from "@/stores/notifications-store";
 
 export function DesktopBadge() {
-  const notifications = useNotificationsStore((state) => state.unreadCount);
+  const notifications = useNotificationsStore((state) => state.unseenCount);
   const chats = useMessagesStore(
     (state) =>
       state.conversations.filter(

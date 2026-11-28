@@ -2174,12 +2174,18 @@ export async function getNotifications(
   return res.json();
 }
 
-export async function getUnreadCount(token: string): Promise<number> {
+export async function getUnreadCount(
+  token: string,
+): Promise<{ unreadCount: number; unseenCount: number }> {
   const res = await send(token, "/notifications/unread");
 
   if (!res.ok) throw new Error("Could not load notifications.");
-  const { unreadCount } = await res.json();
-  return unreadCount;
+  const { unreadCount, unseenCount } = await res.json();
+  return { unreadCount, unseenCount };
+}
+
+export async function markNotificationsSeen(token: string): Promise<void> {
+  await send(token, "/notifications/seen", "POST");
 }
 
 export async function markNotificationRead(token: string, id: number): Promise<void> {

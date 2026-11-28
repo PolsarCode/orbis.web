@@ -7,9 +7,11 @@ export type NotificationToast = { id: number; notification: Notification };
 
 type NotificationsState = {
   unreadCount: number;
+  unseenCount: number;
   version: number;
   toasts: NotificationToast[];
   refresh: () => Promise<void>;
+  markSeen: () => Promise<void>;
   markRead: (id: number) => Promise<void>;
   markAllRead: () => Promise<void>;
   showToasts: (notifications: Notification[]) => void;
@@ -20,6 +22,7 @@ const MAX_TOASTS = 3;
 
 export const useNotificationsStore = create<NotificationsState>()((set) => ({
   unreadCount: 0,
+  unseenCount: 0,
   version: 0,
   toasts: [],
   showToasts: (notifications) =>
@@ -42,11 +45,18 @@ export const useNotificationsStore = create<NotificationsState>()((set) => ({
     const { token } = useAuthStore.getState();
     if (!token) return;
 
-    const unreadCount = await api.getUnreadCount(token).catch(() => null);
+    const counts = await api.getUnreadCount(token).catch(() => null);
     set((state) => ({
       version: state.version + 1,
-      ...(unreadCount !== null && { unreadCount }),
+      ...counts,
     }));
+  },
+  markSeen: async () => {
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    set({ unseenCount: 0 });
+    await api.markNotificationsSeen(token).catch(() => null);
   },
   markRead: async (id) => {
     const { token } = useAuthStore.getState();
@@ -54,17 +64,19 @@ export const useNotificationsStore = create<NotificationsState>()((set) => ({
 
     set((state) => ({ unreadCount: Math.max(0, state.unreadCount - 1) }));
     await api.markNotificationRead(token, id).catch(() => null);
+    const counts = await api.getUnreadCount(token).catch(() => null);
+    if (counts) set(counts);
   },
   markAllRead: async () => {
     const { token } = useAuthStore.getState();
     if (!token) return;
 
-    set({ unreadCount: 0 });
+    set({ unreadCount: 0, unseenCount: 0 });
     await api.markAllNotificationsRead(token).catch(() => null);
     set((state) => ({ version: state.version + 1 }));
   },
 }));
 
 useAuthStore.subscribe(({ token }) => {
-  if (!token) useNotificationsStore.setState({ unreadCount: 0, toasts: [] });
+  if (!token) useNotificationsStore.setState({ unreadCount: 0, unseenCount: 0, toasts: [] });
 });
