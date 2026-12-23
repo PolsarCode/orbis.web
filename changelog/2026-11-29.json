@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-29",
+  "versions": ["v0.138.0"],
+  "entries": [
+    {
+      "type": "improved",
+      "title": "Notification count clears when you open the bell",
+      "description": "The number on the bell now only counts notifications that arrived since you last opened it. Opening the bell clears the number, and anything you haven't read stays unread.",
+      "platforms": ["web"]
+    }
+  ]
+}
