@@ -7,7 +7,6 @@ import {
 import {
   Cover,
   Footer,
-  formatName,
   Frame,
   Header,
   imageResponse,
@@ -29,19 +28,14 @@ const COMING = 8;
 const { background, surface, divider, muted, accent } = palette.dark;
 
 const sublines: Record<MediaType, { lineup: string; coming: string }> = {
-  anime: { lineup: "The new shows to watch this season", coming: "Anime starting next season" },
-  manga: { lineup: "The new series to read this season", coming: "Manga starting next season" },
   game: { lineup: "The new games to play this season", coming: "Games coming out next season" },
 };
 
 const seasonName = (data: MediaSeason) => `${capitalize(data.season)} ${data.year}`;
 
-function tileMeta(type: MediaType, item: MediaListItem) {
-  const start = startDate(type, item.details);
-  const lead =
-    type === "game"
-      ? shortPlatforms(item.details).slice(0, 2).join(" · ")
-      : formatName(item.details);
+function tileMeta(item: MediaListItem) {
+  const start = startDate(item.details);
+  const lead = shortPlatforms(item.details).slice(0, 2).join(" · ");
   return [lead, start && shortDate(start)].filter(Boolean).join(" · ");
 }
 
@@ -123,7 +117,7 @@ function LineupImage({
                   textOverflow: "ellipsis",
                 }}
               >
-                {tileMeta(type, item)}
+                {tileMeta(item)}
               </div>
             </div>
           </div>
@@ -141,8 +135,8 @@ function comingCover(rowHeight: number) {
   return { width: Math.round(height * 0.7), height };
 }
 
-function DateChip({ item, type }: { item: MediaListItem; type: MediaType }) {
-  const start = startDate(type, item.details);
+function DateChip({ item }: { item: MediaListItem }) {
+  const start = startDate(item.details);
   if (!start) return <div style={{ display: "flex", width: 84, flexShrink: 0 }} />;
   const { top, day } = dateChip(start);
 
@@ -233,7 +227,7 @@ function ComingImage({
               borderTop: index === 0 ? "none" : `2px solid ${divider}`,
             }}
           >
-            <DateChip item={item} type={type} />
+            <DateChip item={item} />
             <Cover src={covers[index]} size={comingCover(rowHeight)} radius={big ? 12 : 8} />
             <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, gap: 4 }}>
               <div
@@ -253,7 +247,7 @@ function ComingImage({
                 {item.title}
               </div>
               <div style={{ display: "flex", fontSize: big ? 22 : 20, color: muted }}>
-                {metaLine(type, item.details)}
+                {metaLine(item.details)}
               </div>
             </div>
           </div>
@@ -264,10 +258,7 @@ function ComingImage({
   );
 }
 
-function byStartDate(type: MediaType) {
-  const time = (item: MediaListItem) => startDate(type, item.details)?.date.getTime() ?? Infinity;
-  return (a: MediaListItem, b: MediaListItem) => time(a) - time(b);
-}
+const startTime = (item: MediaListItem) => startDate(item.details)?.date.getTime() ?? Infinity;
 
 export async function GET(request: Request, { params }: { params: Promise<{ type: string }> }) {
   const type = mediaTypeOf((await params).type);
@@ -288,7 +279,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ type
 
   const items = lineup
     ? data.items.slice(0, LINEUP)
-    : [...data.items].sort(byStartDate(type)).slice(0, COMING);
+    : [...data.items].sort((a, b) => startTime(a) - startTime(b)).slice(0, COMING);
   const size = lineup ? retina(TILE) : retina(comingCover(comingRowHeight(items.length)));
   const [covers, backdrop] = await Promise.all([
     Promise.all(items.map((item) => imageData(item.coverImage, size))),

@@ -27,17 +27,13 @@ import {
 
 const MESSAGE_MAX = 500;
 
-const chartOptions: SendOption<"sendAnime" | "sendManga" | "sendGames">[] = [
-  { key: "sendAnime", label: "Anime" },
-  { key: "sendManga", label: "Manga" },
+const chartOptions: SendOption<"sendGames">[] = [
   { key: "sendGames", label: "Games" },
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const typeLabels = [
-  { key: "sendAnime", label: "Anime" },
-  { key: "sendManga", label: "Manga" },
   { key: "sendGames", label: "Games" },
 ] as const;
 
@@ -68,7 +64,7 @@ function messageValues(channel: DiscordChartChannel): Record<string, string> {
   const { week, year, startsAt, endsAt } = currentWeek();
   const labels = turnedOnLabels(channel);
   return {
-    type: listFormat.format(labels.length ? labels : ["Anime"]),
+    type: listFormat.format(labels.length ? labels : ["Games"]),
     date: new Date(startsAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",

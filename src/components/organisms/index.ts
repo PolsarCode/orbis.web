@@ -1,6 +1,6 @@
 export * from "./appear-offline-switch";
 export * from "./activity-card";
-export * from "./anime-spotlight";
+export * from "./game-spotlight";
 export * from "./application-settings";
 export * from "./auth-form";
 export * from "./desktop-badge";

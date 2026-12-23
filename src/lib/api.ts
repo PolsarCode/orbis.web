@@ -413,7 +413,7 @@ export type QuotedItem =
 
 export type AuthorModeration = { remove: boolean; ban: boolean };
 
-export type MediaType = "anime" | "manga" | "game";
+export type MediaType = "game";
 
 export type LibraryStatus =
   | "current"
@@ -453,7 +453,6 @@ export type Activity = {
   createdAt: string;
   author: Author;
   status: LibraryStatus;
-  progress: { from: number; to: number } | null;
   steam?: SteamLink | null;
   media: {
     type: MediaType;
@@ -468,7 +467,7 @@ export type FeedEntry = Post | Activity;
 
 export type PublicLibraryUpdate = Pick<
   Activity,
-  "id" | "createdAt" | "author" | "status" | "progress" | "media"
+  "id" | "createdAt" | "author" | "status" | "media"
 >;
 
 export async function getPublicLibraryUpdates(): Promise<PublicLibraryUpdate[]> {
@@ -1124,21 +1123,21 @@ export async function getUserPosts(
   return res.json();
 }
 
-export type AnimeSpotlight = {
-  type: "anime";
+export type GameSpotlight = {
+  type: "game";
   sourceId: string;
   title: string;
   coverImage: string | null;
   bannerImage: string | null;
 };
 
-export async function getSpotlight(): Promise<AnimeSpotlight | null> {
+export async function getSpotlight(): Promise<GameSpotlight | null> {
   const res = await api("/library/spotlight");
   if (!res.ok) return null;
   return res.json();
 }
 
-export async function getSpotlights(): Promise<AnimeSpotlight[]> {
+export async function getSpotlights(): Promise<GameSpotlight[]> {
   const res = await api("/library/spotlights");
   if (!res.ok) return [];
   return res.json();
@@ -2133,7 +2132,6 @@ export type NotificationType =
   | "forum_quote"
   | "repost"
   | "quote"
-  | "episode_aired"
   | "game_released"
   | "game_date";
 
@@ -2313,8 +2311,6 @@ export type PublicProfile = {
     coverImage: string | null;
     year: number | null;
     status: LibraryStatus;
-    progress: number;
-    total: number | null;
     steam?: SteamLink | null;
   }[];
 };
@@ -2521,8 +2517,6 @@ export type LibraryEntry = {
   coverImage: string | null;
   year: number | null;
   status: LibraryStatus;
-  progress: number;
-  total: number | null;
   isPublic: boolean;
   createdAt: string;
   updatedAt: string;
@@ -2659,15 +2653,6 @@ export async function getLibrary(token: string): Promise<LibraryEntry[]> {
   return res.json();
 }
 
-export type CalendarEpisode = {
-  entryId: number;
-  sourceId: string;
-  title: string;
-  coverImage: string | null;
-  episode: number;
-  airsAt: string;
-};
-
 export type CalendarGame = {
   entryId: number;
   sourceId: string;
@@ -2679,7 +2664,6 @@ export type CalendarGame = {
 
 export type LibraryCalendar = {
   month: string;
-  episodes: CalendarEpisode[];
   games: CalendarGame[];
 };
 
@@ -2697,7 +2681,6 @@ export async function addToLibrary(
     sourceId: string;
     status: LibraryStatus;
     isPublic: boolean;
-    progress?: number;
   },
 ): Promise<LibraryEntry> {
   const res = await send(token, "/library", "POST", item);
@@ -2709,7 +2692,7 @@ export async function addToLibrary(
 export async function updateLibraryEntry(
   token: string,
   id: number,
-  changes: { status?: LibraryStatus; isPublic?: boolean; progress?: number },
+  changes: { status?: LibraryStatus; isPublic?: boolean },
 ): Promise<LibraryEntry> {
   const res = await send(token, `/library/${id}`, "PATCH", changes);
 
@@ -3019,8 +3002,6 @@ export type DiscordChartChannel = {
   guildName: string | null;
   channelId: string;
   isForum: boolean;
-  sendAnime: boolean;
-  sendManga: boolean;
   sendGames: boolean;
   message: string | null;
   lostAt: string | null;
@@ -3028,7 +3009,7 @@ export type DiscordChartChannel = {
 };
 
 export type DiscordChartChannelSettings = Partial<
-  Pick<DiscordChartChannel, "sendAnime" | "sendManga" | "sendGames" | "message">
+  Pick<DiscordChartChannel, "sendGames" | "message">
 >;
 
 export async function getDiscordChartChannel(

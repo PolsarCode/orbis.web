@@ -407,7 +407,7 @@ function CategoryFields({
         autoFocus={autoFocus}
         value={draft.name}
         maxLength={NAME_MAX}
-        placeholder="Name, like General or Episode discussion"
+        placeholder="Name, like General or Boss strategies"
         aria-label="Category name"
         onChange={(event) => onChange({ ...draft, name: event.target.value })}
       />
@@ -591,7 +591,7 @@ function SectionSettings({
     <Molecule.SettingsSection
       title="Forum sections"
       aside={`${sections.length} / ${SECTION_LIMIT}`}
-      description="Group categories under a heading, like Anime › Episode discussion. Sections are optional. Drag to reorder them."
+      description="Group categories under a heading, like Elden Ring › Boss strategies. Sections are optional. Drag to reorder them."
     >
       {sections.length > 0 && (
         <DndContext
@@ -664,7 +664,7 @@ function SectionSettings({
           <Atom.Input
             value={adding}
             maxLength={NAME_MAX}
-            placeholder="New section, like Anime or Games"
+            placeholder="New section, like Elden Ring or Off-topic"
             aria-label="New section name"
             className="min-w-40 flex-1"
             onChange={(event) => setAdding(event.target.value)}

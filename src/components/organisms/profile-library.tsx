@@ -11,7 +11,6 @@ import {
   useLibraryPreferencesStore,
   type LibrarySort,
   type LibraryStatusFilter,
-  type LibraryTypeFilter,
 } from "@/stores/library-preferences-store";
 import {
   filterLibrary,
@@ -29,13 +28,9 @@ type ShelfEntry = {
   coverImage: string | null;
   year?: number | null;
   status: LibraryStatus;
-  progress: number;
-  total: number | null;
   isPublic?: boolean;
   steam?: SteamLink | null;
 };
-
-const mediaTypeOrder: MediaType[] = ["anime", "manga", "game"];
 
 const mediaKey = (entry: { mediaType: MediaType; sourceId: string }) =>
   `${entry.mediaType}:${entry.sourceId}`;
@@ -70,7 +65,6 @@ export function ProfileLibrary({
   action?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<LibraryTypeFilter>("all");
   const [sort, setSort] = useState<LibrarySort>("updated");
   const [status, setStatus] = useState<LibraryStatusFilter>("all");
   const [sharedOnly, setSharedOnly] = useState(false);
@@ -81,7 +75,6 @@ export function ProfileLibrary({
     useLibraryPreferencesStore.persist.rehydrate();
   }, []);
 
-  const types = mediaTypeOrder.filter((value) => entries.some((entry) => entry.mediaType === value));
   const shared = mine ? entries.filter((entry) => mine.has(mediaKey(entry))).length : 0;
   const onlyShared = sharedOnly && shared > 0;
   const search = searchable(query.trim());
@@ -91,12 +84,11 @@ export function ProfileLibrary({
       (!onlyShared || mine?.has(mediaKey(entry))) &&
       (!search || searchable(entry.title).includes(search)),
   );
-  const shown = sortEntries(filterLibrary(searched, type, status), sort);
-  const filtered = Boolean(search) || type !== "all" || onlyShared || status !== "all";
+  const shown = sortEntries(filterLibrary(searched, status), sort);
+  const filtered = Boolean(search) || onlyShared || status !== "all";
 
   function clearFilters() {
     setQuery("");
-    setType("all");
     setStatus("all");
     setSharedOnly(false);
   }
@@ -110,9 +102,6 @@ export function ProfileLibrary({
           <LibraryToolbar
             query={query}
             onQuery={setQuery}
-            type={type}
-            onType={setType}
-            types={types}
             sort={sort}
             onSort={setSort}
           >
@@ -123,7 +112,7 @@ export function ProfileLibrary({
               </label>
             )}
           </LibraryToolbar>
-          <LibraryStatusSwitch entries={searched} type={type} status={status} onChange={setStatus} />
+          <LibraryStatusSwitch entries={searched} status={status} onChange={setStatus} />
           {shown.length === 0 ? (
             <div className="flex flex-col items-start gap-3 py-6">
               <p className="text-sm text-muted">No titles match these filters.</p>

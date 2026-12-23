@@ -341,7 +341,7 @@ export function ProfileSearchScope({ profile }: { profile: PublicProfile }) {
                 href={mediaPath(entry.mediaType, entry.sourceId)}
                 icon={<MediaCover src={entry.coverImage} className="w-8" />}
                 title={entry.title}
-                subtitle={statusLabel(entry.status, entry.mediaType)}
+                subtitle={statusLabel(entry.status)}
               />
             )),
         },

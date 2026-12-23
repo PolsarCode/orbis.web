@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import {
   getMediaList,
@@ -22,24 +21,20 @@ import {
   type LibraryEntry,
   type MediaListItem,
   type MediaListName,
-  type MediaType,
 } from "@/lib/api";
 import * as Atom from "@atom";
 import {
-  countLabel,
+  yearLabel,
   mediaPath,
-  mediaTypeParam,
   releaseLabel,
   seasonId,
   seasonTitle,
 } from "@/lib/library";
 import { useAuthStore } from "@/stores/auth-store";
 import { useMediaShelfStore } from "@/stores/media-shelf-store";
-import { mediaTypes } from "./activity-card";
-import { drift, DRIFT_MS, SLIDE_MS } from "./anime-spotlight";
+import { drift, DRIFT_MS, SLIDE_MS } from "./game-spotlight";
 import { AddStatusPill, MediaCover, StatusPill } from "./library-view";
 
-const types: MediaType[] = ["anime", "manga", "game"];
 type ShelfList = MediaListName | "next";
 
 const lists: MediaListName[] = ["trending", "season", "top", "upcoming"];
@@ -56,20 +51,16 @@ const listIcons: Record<ShelfList, LucideIcon> = {
 const ROW_SIZE = 6;
 const SECTION_SIZE = 6;
 const SECTION_SIZE_ON_PHONES = 3;
-const sectionTitles: Record<MediaType, string> = { anime: "Anime", manga: "Manga", game: "Games" };
 const FEATURED = 5;
-const listKey = (type: MediaType, list: ShelfList) => `${type}:${list}`;
 
-function hasList(type: MediaType, list: ShelfList) {
-  return !(type === "manga" && list === "upcoming");
-}
-
-function listLabel(list: ShelfList, type: MediaType | null) {
+function listLabel(list: ShelfList) {
   if (list === "next") return `Next season · ${seasonTitle(seasonId(1))}`;
-  if (list === "season") {
-    return type ? { anime: "This season", manga: "New series", game: "New releases" }[type] : "New";
-  }
-  return { trending: "Trending", top: "Top rated", upcoming: "Coming soon" }[list];
+  return {
+    trending: "Trending",
+    season: "New releases",
+    top: "Top rated",
+    upcoming: "Coming soon",
+  }[list];
 }
 
 type SavedEntry = MediaListItem["entry"];
@@ -115,7 +106,7 @@ function ShelfCard({
             </span>
           )}
           <span className="truncate text-white/80">
-            {(showDate && releaseLabel(item)) || countLabel(item)}
+            {(showDate && releaseLabel(item)) || yearLabel(item)}
           </span>
           {item.entry && !onEntry && (
             <Check size={14} aria-hidden className="ml-auto shrink-0 text-online" />
@@ -205,25 +196,24 @@ function ShelfItems({
   );
 }
 
-function useMediaLists(keys: string[], ready = true) {
+function useMediaLists(wantedLists: ShelfList[], ready = true) {
   const token = useAuthStore((state) => state.token);
   const [results, setResults] = useState<Record<string, MediaListItem[] | null>>({});
   const requested = useRef(new Set<string>());
-  const wanted = keys.join(",");
+  const wanted = wantedLists.join(",");
 
   useEffect(() => {
     if (!ready) return;
-    for (const key of wanted.split(",")) {
-      if (requested.current.has(key)) continue;
-      requested.current.add(key);
-      const [type, list] = key.split(":") as [MediaType, ShelfList];
+    for (const list of wanted.split(",") as ShelfList[]) {
+      if (requested.current.has(list)) continue;
+      requested.current.add(list);
       const request =
         list === "next"
-          ? getSeason(token, type, seasonId(1)).then((season) => season?.items ?? [])
-          : getMediaList(token, type, list);
+          ? getSeason(token, "game", seasonId(1)).then((season) => season?.items ?? [])
+          : getMediaList(token, "game", list);
       request
-        .then((found) => setResults((current) => ({ ...current, [key]: found })))
-        .catch(() => setResults((current) => ({ ...current, [key]: null })));
+        .then((found) => setResults((current) => ({ ...current, [list]: found })))
+        .catch(() => setResults((current) => ({ ...current, [list]: null })));
     }
   }, [ready, token, wanted]);
 
@@ -327,11 +317,7 @@ export function MediaShelf({ heading, className = "" }: { heading?: ReactNode; c
   const list = useMediaShelfStore((state) => state.list);
   const setList = useMediaShelfStore((state) => state.setList);
   const [ready, setReady] = useState(false);
-  const sections = types.filter((value) => hasList(value, list));
-  const { results, onEntry } = useMediaLists(
-    sections.map((value) => listKey(value, list)),
-    ready,
-  );
+  const { results, onEntry } = useMediaLists([list], ready);
 
   useEffect(() => {
     let active = true;
@@ -353,7 +339,7 @@ export function MediaShelf({ heading, className = "" }: { heading?: ReactNode; c
   }
 
   return (
-    <section aria-label="Discover anime, manga, and games" className={`flex min-w-0 flex-col gap-3 ${className}`}>
+    <section aria-label="Discover games" className={`flex min-w-0 flex-col gap-3 ${className}`}>
       {heading}
       <div
         role="tablist"
@@ -381,7 +367,7 @@ export function MediaShelf({ heading, className = "" }: { heading?: ReactNode; c
               }`}
             >
               <Icon size={14} aria-hidden />
-              {listLabel(value, null)}
+              {listLabel(value)}
             </button>
           );
         })}
@@ -390,24 +376,9 @@ export function MediaShelf({ heading, className = "" }: { heading?: ReactNode; c
         id="media-shelf-panel"
         role="tabpanel"
         aria-labelledby={`media-shelf-${list}`}
-        className="mt-3 flex flex-col gap-10"
+        className="mt-3"
       >
-        {sections.map((value) => (
-          <section key={value} aria-label={sectionTitles[value]} className="flex flex-col gap-4">
-            <h3 className="flex items-center gap-2 font-display text-2xl font-bold">
-              <span aria-hidden className="text-accent [&>svg]:size-5">
-                {mediaTypes[value].icon}
-              </span>
-              {sectionTitles[value]}
-            </h3>
-            <ShelfItems
-              items={results[listKey(value, list)]}
-              list={list}
-              grid
-              onEntry={onEntry}
-            />
-          </section>
-        ))}
+        <ShelfItems items={results[list]} list={list} grid onEntry={onEntry} />
       </div>
     </section>
   );
@@ -427,7 +398,7 @@ function FeaturedSlide({
   const href = mediaPath(item.type, item.sourceId);
   const backdrop = item.bannerImage ?? item.coverImage;
   const entry = item.entry && { ...item.entry, mediaType: item.type, title: item.title };
-  const meta = [countLabel(item), ...item.genres.slice(0, 3)];
+  const meta = [yearLabel(item), ...item.genres.slice(0, 3)];
   const frame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -570,16 +541,14 @@ function Featured({
 }
 
 export function LibraryDiscover() {
-  const type = mediaTypeParam(useSearchParams().get("type"));
-  const shown = discoverLists.filter((list) => hasList(type, list));
-  const { results, onEntry } = useMediaLists(shown.map((list) => listKey(type, list)));
+  const { results, onEntry } = useMediaLists(discoverLists);
 
   return (
     <div className="flex flex-col gap-8">
-      <Featured key={type} items={results[listKey(type, "trending")]} onEntry={onEntry} />
-      {shown.map((list) => {
+      <Featured items={results.trending} onEntry={onEntry} />
+      {discoverLists.map((list) => {
         const Icon = listIcons[list];
-        if (list === "next" && results[listKey(type, list)]?.length === 0) return null;
+        if (list === "next" && results[list]?.length === 0) return null;
         return (
           <section
             key={list}
@@ -591,11 +560,10 @@ export function LibraryDiscover() {
               className="flex items-center gap-2 font-display text-xl font-bold"
             >
               <Icon size={18} aria-hidden className="text-accent" />
-              {listLabel(list, type)}
+              {listLabel(list)}
             </h2>
             <ShelfRow
-              key={listKey(type, list)}
-              items={results[listKey(type, list)]}
+              items={results[list]}
               list={list}
               cardClassName="w-32 sm:w-36"
               onEntry={onEntry}

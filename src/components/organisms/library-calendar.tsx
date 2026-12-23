@@ -82,43 +82,9 @@ function gameItem(game: CalendarGame, label: string, sortsAt: number): CalendarI
   };
 }
 
-function itemsByDay(calendars: LibraryCalendar[], games: CalendarGame[]) {
+function itemsByDay(games: CalendarGame[]) {
   const days = new Map<string, CalendarItem[]>();
   const add = (key: string, item: CalendarItem) => days.set(key, [...(days.get(key) ?? []), item]);
-  const seen = new Set<string>();
-
-  for (const calendar of calendars) {
-    for (const episode of calendar.episodes) {
-      const key = `${episode.entryId}-${episode.episode}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const airsAt = new Date(episode.airsAt);
-      add(dayKey(airsAt), {
-        key: `episode-${key}`,
-        href: mediaPath("anime", episode.sourceId),
-        title: episode.title,
-        coverImage: episode.coverImage,
-        label: `Ep ${episode.episode} · ${airsAt.toLocaleTimeString(undefined, {
-          hour: "numeric",
-          minute: "2-digit",
-        })}`,
-        sortsAt: airsAt.getTime(),
-        detail: {
-          kind: `Anime · Episode ${episode.episode}`,
-          when: airsAt.toLocaleString(undefined, {
-            weekday: "long",
-            month: "long",
-            day: "numeric",
-            year: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-          }),
-          at: episode.airsAt,
-        },
-      });
-    }
-  }
-
   for (const game of games) {
     if (game.precision !== "day" || !game.releaseDate) continue;
     const date = new Date(game.releaseDate);
@@ -126,7 +92,7 @@ function itemsByDay(calendars: LibraryCalendar[], games: CalendarGame[]) {
     add(key, {
       ...gameItem(game, "Release", date.getTime()),
       detail: {
-        kind: "Game · Release day",
+        kind: "Release day",
         when: date.toLocaleDateString(undefined, {
           weekday: "long",
           month: "long",
@@ -332,7 +298,7 @@ export function LibraryCalendar() {
   const ready = loaded.every((calendar) => calendar && calendar !== "failed");
   const shown = loaded.filter((calendar): calendar is LibraryCalendar => Boolean(calendar) && calendar !== "failed");
   const games = shown[0]?.games ?? [];
-  const items = itemsByDay(shown, games);
+  const items = itemsByDay(games);
   const shownMonth = view === "month" ? monthKey(cursor) : null;
   const monthGames = games.filter(
     (game) =>
@@ -411,7 +377,7 @@ export function LibraryCalendar() {
         <Molecule.FeedState
           icon={<CalendarX size={24} strokeWidth={1.5} />}
           title="Nothing on your calendar."
-          description="Episodes of the anime you’re watching and release dates of the games you plan to play show up here."
+          description="Release dates of the games you plan to play show up here."
           action={<Atom.ButtonLink href="/library?tab=mine">Go to My library</Atom.ButtonLink>}
         />
       ) : (

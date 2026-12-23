@@ -1,4 +1,4 @@
-import { getChart, type Chart, type MediaListItem, type MediaType } from "@/lib/api";
+import { getChart, type Chart, type MediaListItem } from "@/lib/api";
 import { imageResponse, periodMaxAge, WEEK, Wordmark } from "@/lib/facebook-image";
 import { imageData, retina } from "@/lib/image-data";
 import { palette } from "@/lib/palette";
@@ -8,16 +8,16 @@ const PAGE_COVER = { width: 1640, height: 856 };
 const GAP = 8;
 const COVER_RATIO = 0.7;
 const TILT_DEGREES = -12;
-const types: MediaType[] = ["anime", "manga", "game"];
+const ROWS = 3;
 const { accent, accentForeground } = palette.dark;
 const ink = (opacity: number) => `rgba(14,14,13,${opacity})`;
 
-function rowItems(charts: (Chart | null)[]) {
-  const lists = charts.map((chart) =>
-    (chart?.entries ?? []).flatMap((entry) => (entry.media.coverImage ? [entry.media] : [])),
-  );
-  const fallback = lists.flat();
-  return lists.map((list) => (list.length ? list : fallback));
+function coverRows(chart: Chart) {
+  const games = chart.entries.flatMap(({ media }) => (media.coverImage ? [media] : []));
+  return Array.from({ length: ROWS }, (_, row) => {
+    const first = Math.round((row * games.length) / ROWS);
+    return [...games.slice(first), ...games.slice(0, first)];
+  });
 }
 
 function tiltScale({ width, height }: typeof PAGE_COVER) {
@@ -177,19 +177,17 @@ export async function GET(request: Request) {
   const week = new URL(request.url).searchParams.get("week") ?? undefined;
   if (week !== undefined && !WEEK.test(week)) return new Response("Not found.", { status: 404 });
 
-  let charts: (Chart | null)[];
+  let chart: Chart | null;
   try {
-    charts = await Promise.all(types.map((type) => getChart(null, type, week)));
+    chart = await getChart(null, "game", week);
   } catch {
-    return new Response("The charts aren’t available right now.", { status: 502 });
+    return new Response("The chart isn’t available right now.", { status: 502 });
   }
-  const chart = charts.find((item) => item?.entries.length);
-  const lists = rowItems(charts);
-  if (!chart || lists.every((list) => list.length === 0)) {
-    return new Response("No charts for this week.", { status: 404 });
+  if (!chart?.entries.some(({ media }) => media.coverImage)) {
+    return new Response("No chart for this week.", { status: 404 });
   }
 
-  const { rows, tileWidth, tileHeight, scale } = await wall(lists, PAGE_COVER);
+  const { rows, tileWidth, tileHeight, scale } = await wall(coverRows(chart), PAGE_COVER);
   return imageResponse(
     <PageCover
       range={weekRange(chart.startsAt, chart.endsAt)}

@@ -8,61 +8,36 @@ export const libraryStatuses: LibraryStatus[] = [
   "planned",
 ];
 
-const verbs: Record<MediaType, { doing: string; plan: string }> = {
-  anime: { doing: "Watching", plan: "Plan to watch" },
-  manga: { doing: "Reading", plan: "Plan to read" },
-  game: { doing: "Playing", plan: "Plan to play" },
-};
-
-export function statusLabel(status: LibraryStatus, type?: MediaType) {
-  if (status === "current") return type ? verbs[type].doing : "In progress";
-  if (status === "planned") return type ? verbs[type].plan : "Planned";
-  return { completed: "Completed", on_hold: "On hold", dropped: "Dropped" }[status];
-}
-
-export function progressText(
-  { from, to }: { from: number; to: number },
-  type: MediaType,
-): [string, string] {
-  const verb = type === "manga" ? "read" : "watched";
-  const unit = type === "manga" ? "chapter" : "episode";
-  const range = from === to ? `${unit} ${to}` : `${unit}s ${from}–${to}`;
-  return [`${verb} ${range} of`, ""];
-}
-
-export function activityText(status: LibraryStatus, type: MediaType) {
-  const verb = { anime: "watching", manga: "reading", game: "playing" }[type];
+export function statusLabel(status: LibraryStatus) {
   return {
-    current: [`started ${verb}`, ""],
+    current: "Playing",
+    completed: "Completed",
+    on_hold: "On hold",
+    dropped: "Dropped",
+    planned: "Plan to play",
+  }[status];
+}
+
+export function activityText(status: LibraryStatus) {
+  return {
+    current: ["started playing", ""],
     completed: ["completed", ""],
     on_hold: ["put", "on hold"],
     dropped: ["dropped", ""],
-    planned: [`plans to ${verb.replace(/ing$/, "")}`, ""],
+    planned: ["plans to play", ""],
   }[status] as [string, string];
 }
 
 export const mediaPath = (type: MediaType, sourceId: string) =>
   `/library/${type}/${sourceId}`;
 
-export function countLabel(item: MediaListItem) {
-  const { episodes, chapters } = item.details;
-  if (item.type === "anime" && typeof episodes === "number") return `${episodes} eps`;
-  if (item.type === "manga" && typeof chapters === "number") return `${chapters} ch`;
-  return item.year ? String(item.year) : "TBA";
-}
+export const yearLabel = (item: MediaListItem) => (item.year ? String(item.year) : "TBA");
 
 export const searchable = (text: string) =>
   text.normalize("NFKD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 
-const mediaTypeValues: MediaType[] = ["anime", "manga", "game"];
-
-export function mediaTypeParam(value: string | null): MediaType {
-  return mediaTypeValues.find((type) => type === value) ?? "anime";
-}
-
-export function libraryPath(tab: "charts" | "discover", type: MediaType, week?: string | null) {
+export function libraryPath(tab: "charts" | "discover", week?: string | null) {
   const params = new URLSearchParams({ tab });
-  if (type !== "anime") params.set("type", type);
   if (week) params.set("week", week);
   return `/library?${params}`;
 }
@@ -71,11 +46,6 @@ export type DatePrecision = "day" | "month" | "quarter" | "year";
 
 export type StartDate = { date: Date; precision: DatePrecision | null };
 
-const startFields: Record<MediaType, string> = {
-  anime: "airedFrom",
-  manga: "publishedFrom",
-  game: "releaseDate",
-};
 const precisions: DatePrecision[] = ["day", "month", "quarter", "year"];
 const seasonNames = ["winter", "spring", "summer", "fall"] as const;
 
@@ -84,13 +54,12 @@ export const capitalize = (value: string) => value.charAt(0).toUpperCase() + val
 const utc = (date: Date, options: Intl.DateTimeFormatOptions) =>
   date.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 
-export function startDate(type: MediaType, details: Record<string, unknown>): StartDate | null {
-  const field = startFields[type];
-  const value = details[field];
+export function startDate(details: Record<string, unknown>): StartDate | null {
+  const value = details.releaseDate;
   if (typeof value !== "string") return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const precision = precisions.find((item) => item === details[`${field}Precision`]) ?? null;
+  const precision = precisions.find((item) => item === details.releaseDatePrecision) ?? null;
   return { date, precision };
 }
 
@@ -111,7 +80,7 @@ export function shortDate(start: StartDate) {
 }
 
 export function releaseLabel(item: MediaListItem) {
-  const start = startDate(item.type, item.details);
+  const start = startDate(item.details);
   if (!start?.precision) return null;
   const year = start.date.getUTCFullYear();
   if (start.precision === "day") return utc(start.date, { month: "short", day: "numeric", year: "numeric" });

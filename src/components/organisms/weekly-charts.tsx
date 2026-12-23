@@ -25,9 +25,8 @@ import {
   type ChartDiscussion as Discussion,
   type ChartEntry,
   type ChartMovement,
-  type MediaType,
 } from "@/lib/api";
-import { countLabel, libraryPath, mediaPath, mediaTypeParam } from "@/lib/library";
+import { yearLabel, libraryPath, mediaPath } from "@/lib/library";
 import { saveFile } from "@/lib/save-file";
 import { weekRange } from "@/lib/time";
 import { useNow } from "@/lib/use-now";
@@ -81,7 +80,7 @@ function ChartRow({ entry }: { entry: ChartEntry }) {
         <MediaCover src={media.coverImage} className="w-10 sm:w-12" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-sm font-semibold">{media.title}</span>
-          <span className="truncate text-xs text-muted">{countLabel(media)}</span>
+          <span className="truncate text-xs text-muted">{yearLabel(media)}</span>
         </span>
       </Link>
     </li>
@@ -137,7 +136,7 @@ function TopEntry({ entry, featured = false }: { entry: ChartEntry; featured?: b
           >
             {media.title}
           </span>
-          <span className="truncate text-xs text-white/75">{countLabel(media)}</span>
+          <span className="truncate text-xs text-white/75">{yearLabel(media)}</span>
         </span>
       </span>
     </Link>
@@ -152,16 +151,16 @@ function WeekButton({ href, label, icon }: { href: string | null; label: string;
   );
 }
 
-function DownloadButton({ chart, type }: { chart: Chart; type: MediaType }) {
+function DownloadButton({ chart }: { chart: Chart }) {
   const { message } = App.useApp();
   const [pending, setPending] = useState(false);
 
   async function download() {
     setPending(true);
     try {
-      const res = await fetch(`/charts/${type}/image?week=${chart.week}`);
+      const res = await fetch(`/charts/game/image?week=${chart.week}`);
       if (!res.ok) throw new Error();
-      saveFile(await res.blob(), `orbis-${type}-chart-${chart.startsAt.slice(0, 10)}.png`);
+      saveFile(await res.blob(), `orbis-game-chart-${chart.startsAt.slice(0, 10)}.png`);
     } catch {
       message.error("Couldn’t create the image. Please try again.");
     } finally {
@@ -182,14 +181,14 @@ function DownloadButton({ chart, type }: { chart: Chart; type: MediaType }) {
   );
 }
 
-function useChartDiscussion(type: MediaType, week: string) {
+function useChartDiscussion(week: string) {
   const [loaded, setLoaded] = useState<LoadedDiscussion | null>(null);
   const [attempt, setAttempt] = useState(0);
   const current = loaded?.attempt === attempt ? loaded : null;
 
   useEffect(() => {
     let ignore = false;
-    getChartDiscussion(useAuthStore.getState().token, type, week)
+    getChartDiscussion(useAuthStore.getState().token, "game", week)
       .then((discussion) => {
         if (!ignore) setLoaded({ attempt, discussion });
       })
@@ -199,7 +198,7 @@ function useChartDiscussion(type: MediaType, week: string) {
     return () => {
       ignore = true;
     };
-  }, [type, week, attempt]);
+  }, [week, attempt]);
 
   return { current, retry: () => setAttempt((count) => count + 1) };
 }
@@ -302,8 +301,8 @@ function ChartDiscussion({
   );
 }
 
-function ChartView({ chart, type, now }: { chart: Chart; type: MediaType; now: number }) {
-  const discussion = useChartDiscussion(type, chart.week);
+function ChartView({ chart, now }: { chart: Chart; now: number }) {
+  const discussion = useChartDiscussion(chart.week);
   const [count, setCount] = useState<number | null>(null);
   const section = useRef<HTMLElement>(null);
   const comments = count ?? discussion.current?.discussion?.commentCount ?? null;
@@ -311,16 +310,16 @@ function ChartView({ chart, type, now }: { chart: Chart; type: MediaType; now: n
   const [top, rest] = [entries.slice(0, 3), entries.slice(3)];
   const current = new Date(chart.endsAt).getTime() > now;
   const next = chart.nextWeek
-    ? libraryPath("charts", type, chart.nextWeek)
+    ? libraryPath("charts", chart.nextWeek)
     : current
       ? null
-      : libraryPath("charts", type);
+      : libraryPath("charts");
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <WeekButton
-          href={chart.previousWeek && libraryPath("charts", type, chart.previousWeek)}
+          href={chart.previousWeek && libraryPath("charts", chart.previousWeek)}
           label="Previous week"
           icon={<ChevronLeft size={16} />}
         />
@@ -331,7 +330,7 @@ function ChartView({ chart, type, now }: { chart: Chart; type: MediaType; now: n
         {discussion.current?.discussion && (
           <CommentsButton count={comments} onClick={() => jumpToLatestComment(section.current)} />
         )}
-        <DownloadButton chart={chart} type={type} />
+        <DownloadButton chart={chart} />
       </div>
       {entries.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">Nothing’s on this chart yet.</p>
@@ -366,17 +365,16 @@ function ChartView({ chart, type, now }: { chart: Chart; type: MediaType; now: n
 
 export function WeeklyCharts() {
   const params = useSearchParams();
-  const type = mediaTypeParam(params.get("type"));
   const week = params.get("week") ?? undefined;
   const token = useAuthStore((state) => state.token);
   const now = useNow(false);
-  const key = `${type}:${week ?? ""}`;
+  const key = week ?? "";
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let ignore = false;
-    getChart(token, type, week)
+    getChart(token, "game", week)
       .then((chart) => {
         if (!ignore) setLoaded({ key, chart });
       })
@@ -386,7 +384,7 @@ export function WeeklyCharts() {
     return () => {
       ignore = true;
     };
-  }, [key, token, type, week, attempt]);
+  }, [key, token, week, attempt]);
 
   const current = loaded?.key === key ? loaded : null;
 
@@ -410,12 +408,12 @@ export function WeeklyCharts() {
           description="Charts are saved once a week, and this week doesn’t have one."
           action={
             week && (
-              <Atom.ButtonLink href={libraryPath("charts", type)}>See this week’s chart</Atom.ButtonLink>
+              <Atom.ButtonLink href={libraryPath("charts")}>See this week’s chart</Atom.ButtonLink>
             )
           }
         />
       ) : (
-        <ChartView key={`${type}:${current.chart.week}`} chart={current.chart} type={type} now={now} />
+        <ChartView key={current.chart.week} chart={current.chart} now={now} />
       )}
     </div>
   );

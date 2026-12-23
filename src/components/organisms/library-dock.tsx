@@ -40,7 +40,6 @@ function DockShelf({
   onRemove: (id: number) => void;
 }) {
   const status = useLibraryPreferencesStore((state) => state.status);
-  const type = useLibraryPreferencesStore((state) => state.type);
 
   if (!entries) {
     return (
@@ -50,7 +49,7 @@ function DockShelf({
     );
   }
 
-  const shown = filterLibrary(entries, type, status);
+  const shown = filterLibrary(entries, status);
 
   if (shown.length === 0) {
     return (

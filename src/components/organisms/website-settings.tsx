@@ -137,9 +137,9 @@ export function WebsiteSettings() {
                     switches={[
                       {
                         key: "charts",
-                        label: "Weekly charts on Mondays",
+                        label: "Weekly chart on Mondays",
                         description:
-                          "The anime, manga and games charts, each in its own post at the start of every chart week, with a link to its discussion on Orbis.",
+                          "The games chart, at the start of every chart week, with a link to its discussion on Orbis.",
                         enabled: charts.enabled,
                         update: updateFacebookCharts,
                       },
@@ -148,9 +148,9 @@ export function WebsiteSettings() {
                       charts.lastPost && { ...charts.lastPost, label: chartWeek(charts.lastPost.week) }
                     }
                     noPost="No automatic post yet."
-                    confirmTitle="Post this week’s charts to Facebook?"
-                    confirmDescription="Posts the anime, manga and games charts to the Orbis Facebook Page now, one post each. Monday’s posts still go out."
-                    postedMessage="Posted this week’s charts to Facebook."
+                    confirmTitle="Post this week’s chart to Facebook?"
+                    confirmDescription="Posts the games chart to the Orbis Facebook Page now. Monday’s post still goes out."
+                    postedMessage="Posted this week’s chart to Facebook."
                     post={postChartsToFacebook}
                     load={getFacebookCharts}
                     onChange={setCharts}

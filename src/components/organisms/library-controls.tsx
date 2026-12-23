@@ -1,8 +1,8 @@
 "use client";
 
-import { App, Dropdown, InputNumber, Radio, Switch } from "antd";
+import { App, Dropdown, Radio, Switch } from "antd";
 import { Check, Globe, Lock, MoreHorizontal, Plus, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import * as Atom from "@atom";
 import * as Molecule from "@molecule";
 import {
@@ -31,8 +31,6 @@ export function AddToLibraryButton({
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<LibraryStatus>("planned");
   const [isPublic, setIsPublic] = useState(true);
-  const [progress, setProgress] = useState<number | null>(0);
-  const progressId = useId();
   const [pending, setPending] = useState(false);
 
   async function add() {
@@ -43,7 +41,6 @@ export function AddToLibraryButton({
         sourceId: media.sourceId,
         status,
         isPublic,
-        ...(media.type !== "game" && { progress: progress ?? 0 }),
       });
       onAdded(entry);
       setOpen(false);
@@ -62,10 +59,7 @@ export function AddToLibraryButton({
           size={size}
           icon={<Plus size={14} />}
           aria-label={`Add ${media.title} to your library`}
-          onClick={() => {
-            setProgress(0);
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
         >
           {label}
         </Atom.Button>
@@ -82,34 +76,11 @@ export function AddToLibraryButton({
             >
               {libraryStatuses.map((value) => (
                 <Radio key={value} value={value}>
-                  {statusLabel(value, media.type)}
+                  {statusLabel(value)}
                 </Radio>
               ))}
             </Radio.Group>
           </div>
-          {media.type !== "game" && (
-            <div className="flex flex-col gap-2">
-              <label htmlFor={progressId} className="text-[13px] font-semibold">
-                {media.type === "manga" ? "Chapters read" : "Episodes watched"}
-              </label>
-              <InputNumber
-                id={progressId}
-                min={0}
-                max={100000}
-                step={1}
-                precision={0}
-                value={progress}
-                onChange={setProgress}
-                disabled={pending}
-                className="w-full"
-              />
-              {status === "completed" && (
-                <p className="text-xs text-muted">
-                  Completed titles use the full count when available.
-                </p>
-              )}
-            </div>
-          )}
           <label className="flex items-start justify-between gap-4">
             <span className="flex flex-col gap-1">
               <span className="text-[13px] font-semibold">Public</span>
@@ -182,7 +153,7 @@ export function EntryMenu({
             label: "Status",
             children: libraryStatuses.map((status) => ({
               key: status,
-              label: statusLabel(status, entry.mediaType),
+              label: statusLabel(status),
               icon: (
                 <span className="flex w-4 justify-center">
                   {status === entry.status && <Check size={14} />}

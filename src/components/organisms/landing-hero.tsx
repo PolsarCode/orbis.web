@@ -6,7 +6,7 @@ import {
   LandingLibraryUpdates,
   LandingPeople,
 } from "./landing-showcase";
-import { AnimeSlideshow } from "./anime-spotlight";
+import { GameSlideshow } from "./game-spotlight";
 import { DesktopDownload } from "./desktop-download";
 import { LandingReveal } from "./landing-reveal";
 import { MediaShelf } from "./media-shelf";
@@ -16,7 +16,7 @@ export function LandingHero() {
   return (
     <div data-landing-page>
       <section className="relative isolate flex min-h-[600px] items-end overflow-hidden lg:h-[calc(100svh-5rem)] lg:max-h-[880px] lg:min-h-[640px]">
-        <AnimeSlideshow
+        <GameSlideshow
           overlay="bg-gradient-to-t from-background from-10% via-background/55 via-45% to-transparent"
           linkClassName="absolute right-5 bottom-6 max-w-[calc(100%-2.5rem)] sm:right-8 lg:bottom-14 lg:max-w-xs"
         />
@@ -28,7 +28,7 @@ export function LandingHero() {
             <span className="text-accent">Your people.</span>
           </h1>
           <p className="max-w-md text-base leading-relaxed text-foreground/80 sm:text-lg">
-            Anime, manga, games, and the people who love them as much as you do.
+            Games and the people who love them as much as you do.
           </p>
           <div className="flex flex-wrap items-start gap-4">
             <DesktopDownload />
@@ -56,7 +56,7 @@ export function LandingHero() {
                   What everyone’s into.
                 </h2>
                 <p className="max-w-xl text-[17px] text-muted">
-                  Trending, new, and top-rated anime, manga, and games, updated every day.
+                  Trending, new, and top-rated games, updated every day.
                 </p>
               </div>
             }

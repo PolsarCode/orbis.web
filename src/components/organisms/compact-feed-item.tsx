@@ -8,7 +8,7 @@ import * as Molecule from "@molecule";
 import type { FeedEntry } from "@/lib/api";
 import { displayName } from "@/lib/display-name";
 import { spoilerLabel } from "@/lib/spoiler";
-import { activityText, mediaPath, progressText } from "@/lib/library";
+import { activityText, mediaPath } from "@/lib/library";
 import { timeAgo } from "@/lib/time";
 import { toggleBookmark, toggleLike } from "@/lib/votes";
 import { useLikeBlockedReason } from "./post-card";
@@ -46,11 +46,7 @@ function VisibleCompactFeedItem({ item, showCommunity, onOpen, onChange }: Compa
       ? item.wallUser
       : null;
   const [verb, suffix] =
-    item.type === "activity"
-      ? item.progress
-        ? progressText(item.progress, item.media.type)
-        : activityText(item.status, item.media.type)
-      : ["", ""];
+    item.type === "activity" ? activityText(item.status) : ["", ""];
 
   return (
     <article

@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import * as Atom from "@atom";
-import { getSpotlight, getSpotlights, type AnimeSpotlight as Spotlight } from "@/lib/api";
+import { getSpotlight, getSpotlights, type GameSpotlight as Spotlight } from "@/lib/api";
+import { mediaPath } from "@/lib/library";
 
 export const SLIDE_MS = 8000;
 export const DRIFT_MS = 14000;
 
-export function useAnimeSpotlight() {
+export function useGameSpotlight() {
   const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function useAnimeSpotlight() {
   return spotlight;
 }
 
-export function AnimeBackdrop({
+export function GameBackdrop({
   spotlight,
   overlay,
 }: {
@@ -60,7 +61,7 @@ export function AnimeBackdrop({
   );
 }
 
-export function AnimeSpotlightLink({
+export function GameSpotlightLink({
   spotlight,
   className = "",
 }: {
@@ -71,7 +72,7 @@ export function AnimeSpotlightLink({
 
   return (
     <Link
-      href={`/library/anime/${spotlight.sourceId}`}
+      href={mediaPath("game", spotlight.sourceId)}
       className={`focus-ring group inline-flex max-w-full items-center gap-3 rounded-full border border-divider bg-surface/85 py-2 pr-4 pl-2 text-sm shadow-lg backdrop-blur transition-colors hover:bg-surface ${className}`}
     >
       {spotlight.coverImage && (
@@ -103,7 +104,7 @@ export const drift: Keyframe[] = [
   { transform: "scale(1.16) translateX(-2.5%)" },
 ];
 
-export function AnimeSlideshow({
+export function GameSlideshow({
   overlay,
   linkClassName = "",
 }: {
@@ -199,7 +200,7 @@ export function AnimeSlideshow({
             visible ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          <AnimeSpotlightLink spotlight={spotlight} />
+          <GameSpotlightLink spotlight={spotlight} />
         </div>
       ))}
     </>

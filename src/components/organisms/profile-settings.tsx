@@ -83,7 +83,7 @@ export function ProfileSettings({ profile }: { profile: Profile }) {
               <Molecule.SettingsSection title="Content">
                 <Molecule.SettingsRow
                   label="Show NSFW content"
-                  description="Show 18+ anime, manga, and games in search, title pages, feeds, and libraries."
+                  description="Show 18+ games in search, title pages, feeds, and libraries."
                 >
                   <NsfwSwitch />
                 </Molecule.SettingsRow>

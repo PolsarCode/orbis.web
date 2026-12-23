@@ -1,6 +1,4 @@
-import type { MediaType } from "./api";
-
-const types: MediaType[] = ["anime", "manga", "game"];
+const typeCount = 3;
 const firstYear = 2020;
 const weeks = 53;
 const half = 216;
@@ -9,7 +7,7 @@ const alphabet = "k7q2xm9fa0z4cvh1tjr8bwn5gyps3due6loi";
 
 const mix = (value: number, key: number) => ((value + key) * (value + key) * 7 + key) % half;
 
-export function chartFromCode(code: string): { type: MediaType; week: string } | null {
+export function weekFromCode(code: string): string | null {
   const chars = code.toLowerCase();
   if (!/^[0-9a-z]{3}$/.test(chars)) return null;
 
@@ -21,8 +19,8 @@ export function chartFromCode(code: string): { type: MediaType; week: string } |
   }
 
   const index = left * half + right;
-  const weekIndex = Math.floor(index / types.length);
+  const weekIndex = Math.floor(index / typeCount);
   const year = firstYear + Math.floor(weekIndex / weeks);
   const week = (weekIndex % weeks) + 1;
-  return { type: types[index % types.length], week: `${year}-W${String(week).padStart(2, "0")}` };
+  return `${year}-W${String(week).padStart(2, "0")}`;
 }

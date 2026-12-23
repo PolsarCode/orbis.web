@@ -16,11 +16,6 @@ const sections: { title: string; description?: string; groups: NotificationGroup
     description: "About the titles in your library. They arrive the next time you open Orbis.",
     groups: [
       {
-        label: "New episodes",
-        description: "When a new episode of an anime you’re watching airs.",
-        types: ["episode_aired"],
-      },
-      {
         label: "Game releases",
         description: "When a game you plan to play comes out.",
         types: ["game_released"],

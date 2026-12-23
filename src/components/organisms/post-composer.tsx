@@ -314,7 +314,7 @@ export function PostComposer({
               value={spoiler}
               onChange={(event) => setSpoiler(event.target.value)}
               maxLength={SPOILER_MAX}
-              placeholder="What’s the spoiler about? Like “Episode 12” (optional)"
+              placeholder="What’s the spoiler about? Like “Final boss” (optional)"
               aria-label="Spoiler note"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
             />

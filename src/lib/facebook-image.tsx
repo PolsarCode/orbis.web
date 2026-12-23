@@ -18,7 +18,7 @@ export const crownPaths = [
   "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z",
   "M5 21h14",
 ];
-export const typeNames: Record<MediaType, string> = { anime: "Anime", manga: "Manga", game: "Games" };
+export const typeNames: Record<MediaType, string> = { game: "Games" };
 
 export function mediaTypeOf(value: string): MediaType | null {
   return (Object.keys(typeNames) as MediaType[]).find((type) => type === value) ?? null;
@@ -69,24 +69,8 @@ export function shortPlatforms(details: Record<string, unknown>) {
   return platformNames.filter(([name]) => platforms.includes(name)).map(([, short]) => short);
 }
 
-export const formatName = (details: Record<string, unknown>) =>
-  typeof details.format === "string" && details.format ? details.format.replaceAll("_", " ") : null;
-
-const counted = (value: unknown, unit: string) =>
-  typeof value === "number" && value > 0 ? plural(value, unit) : null;
-
-export function metaLine(type: MediaType, details: Record<string, unknown>, detailed = false) {
-  if (type === "game") {
-    return [shortPlatforms(details).join(" · "), detailed && names(details.developers)[0]]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  const anime = type === "anime";
-  return [
-    formatName(details),
-    detailed && counted(anime ? details.episodes : details.chapters, anime ? "episode" : "chapter"),
-    names(anime ? details.studios : details.authors)[0],
-  ]
+export function metaLine(details: Record<string, unknown>, detailed = false) {
+  return [shortPlatforms(details).join(" · "), detailed && names(details.developers)[0]]
     .filter(Boolean)
     .join(" · ");
 }

@@ -28,7 +28,7 @@ export const tourStops: TourStop[] = [
     placement: "right",
     title: "Catalog",
     description:
-      "Discover what’s trending, see the weekly charts, and track what you’re watching, reading, and playing in My library. Public updates show up in your communities’ feeds.",
+      "Discover what’s trending, see the weekly charts, and track what you’re playing in My library. Public updates show up in your communities’ feeds.",
   },
   {
     target: "communities",
@@ -88,7 +88,7 @@ export const tourStops: TourStop[] = [
     placement: "bottom",
     title: "Search everything",
     description:
-      "Find people, communities, anime, manga, games, posts, and tags in one place. Open it from any page, or press Ctrl K (⌘K on a Mac).",
+      "Find people, communities, games, posts, and tags in one place. Open it from any page, or press Ctrl K (⌘K on a Mac).",
   },
   {
     target: "side-panel",
@@ -102,7 +102,7 @@ export const tourStops: TourStop[] = [
     placement: "rightBottom",
     title: "Notifications",
     description:
-      "Comments on your posts, replies, friend requests, new episodes and game releases from your library, and report updates all land here, and new ones pop up in the corner for a few seconds. Search and filter them on the notifications page, and choose which ones you get in Settings.",
+      "Comments on your posts, replies, friend requests, game releases from your library, and report updates all land here, and new ones pop up in the corner for a few seconds. Search and filter them on the notifications page, and choose which ones you get in Settings.",
   },
   {
     target: "account",
@@ -116,7 +116,7 @@ export const tourStops: TourStop[] = [
     placement: "top",
     title: "Your library",
     description:
-      "Pull this up from the bottom of any page to check your library and update what you’re watching, reading, or playing.",
+      "Pull this up from the bottom of any page to check your library and update what you’re playing.",
   },
   {
     target: "feedback",
@@ -342,7 +342,7 @@ export const pageTours = {
       target: "profile-tabs",
       placement: "bottom",
       title: "Posts, library, friends",
-      description: "See someone’s wall, what they’re watching and reading, their friends, and their communities.",
+      description: "See someone’s wall, what they’re playing, their friends, and their communities.",
     },
     {
       target: "profile-wall",
@@ -361,7 +361,7 @@ export const pageTours = {
     {
       target: "search",
       placement: "bottom",
-      title: "Add anime, manga, and games",
+      title: "Add games",
       description: "Search for a title and add it to your library. On this page, titles show up first.",
     },
     {
@@ -369,19 +369,19 @@ export const pageTours = {
       placement: "bottom",
       title: "Discover, your library, calendar, and charts",
       description:
-        "Discover has what’s trending, new, top-rated, and coming soon. My library has everything you’ve added, Calendar shows when your anime air and your planned games come out, and Charts ranks the top titles of each week, with a discussion under each chart.",
+        "Discover has what’s trending, new, top-rated, and coming soon. My library has everything you’ve added, Calendar shows when your planned games come out, and Charts ranks the top titles of each week, with a discussion under each chart.",
     },
     {
       target: "library-view",
       placement: "bottomRight",
-      title: "Type and view",
-      description: "Search your library, show only anime, manga, or games, and switch between cards and a list.",
+      title: "Sort and view",
+      description: "Search your library, sort it, and switch between cards and a list.",
     },
     {
       target: "library-tabs",
       placement: "bottom",
       title: "Your shelves",
-      description: "Filter by what you’re watching, finished, paused, dropped, or planning.",
+      description: "Filter by what you’re playing, finished, paused, dropped, or planning.",
     },
   ],
   media: [
@@ -389,7 +389,7 @@ export const pageTours = {
       target: "media-library",
       placement: "bottom",
       title: "Track it",
-      description: "Add the title to your library and update your status and progress here.",
+      description: "Add the title to your library and update your status here.",
     },
     {
       target: "media-wall",

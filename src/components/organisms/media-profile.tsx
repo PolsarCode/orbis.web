@@ -33,7 +33,6 @@ import { mediaTypes } from "./activity-card";
 import { AddToLibraryButton, EntryMenu } from "./library-controls";
 import {
   MediaCover,
-  ProgressControl,
   StatusBadge,
   StatusSelect,
 } from "./library-view";
@@ -49,18 +48,6 @@ import { pageTitle } from "@/lib/site-title";
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 const detailLabels: Record<string, string> = {
-  format: "Format",
-  episodes: "Episodes",
-  duration: "Duration",
-  season: "Season",
-  studios: "Studios",
-  airedFrom: "Aired from",
-  airedTo: "Aired to",
-  chapters: "Chapters",
-  volumes: "Volumes",
-  authors: "Authors",
-  publishedFrom: "Published from",
-  publishedTo: "Published to",
   platforms: "Platforms",
   developers: "Developers",
   publishers: "Publishers",
@@ -69,9 +56,6 @@ const detailLabels: Record<string, string> = {
 
 function outsideLinks(profile: Profile) {
   const links: { label: string; url: string }[] = [];
-  if (profile.source?.provider === "myanimelist") {
-    links.push({ label: "View on MyAnimeList", url: profile.source.url });
-  }
   if (typeof profile.details.steamUrl === "string") {
     links.push({ label: "View on Steam", url: profile.details.steamUrl });
   }
@@ -150,7 +134,7 @@ function LibraryAction({
         <span>
           <Atom.Button size="small" variant="secondary">
             {profile.entry.isPublic ? <Globe size={13} /> : <Lock size={13} />}
-            {statusLabel(profile.entry.status, profile.type)}
+            {statusLabel(profile.entry.status)}
           </Atom.Button>
         </span>
       }
@@ -226,7 +210,6 @@ function MediaHeader({
 
 function MetaBar({ profile }: { profile: Profile }) {
   const entry = profile.entry;
-  const unit = profile.type === "manga" ? "ch" : "ep";
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-divider px-4 py-3 text-xs sm:px-8">
@@ -250,12 +233,7 @@ function MetaBar({ profile }: { profile: Profile }) {
       )}
       {entry && (
         <span className="ml-auto flex items-center gap-2 text-muted">
-          <StatusBadge status={entry.status} type={profile.type} />
-          {profile.type !== "game" && (
-            <span>
-              {entry.progress} / {entry.total ?? "?"} {unit}
-            </span>
-          )}
+          <StatusBadge status={entry.status} />
         </span>
       )}
     </div>
@@ -300,7 +278,6 @@ function YourLibrary({
       {entry ? (
         <>
           <StatusSelect entry={entry} onChange={onChange} />
-          <ProgressControl entry={entry} onChange={onChange} />
           <EntryMenu
             entry={entry}
             onChange={onChange}
@@ -401,7 +378,7 @@ function People({ profile }: { profile: Profile }) {
         <p className="text-xs text-muted">
           {signedIn
             ? "No one in your communities has added this publicly yet."
-            : "Log in to see who in your communities is watching."}
+            : "Log in to see who in your communities is playing."}
         </p>
       ) : (
         <ul className="flex flex-col">
@@ -414,7 +391,7 @@ function People({ profile }: { profile: Profile }) {
                 name: user.name,
                 avatarUrl: user.avatarUrl,
               }}
-              subtitle={statusLabel(status, profile.type)}
+              subtitle={statusLabel(status)}
             />
           ))}
         </ul>
@@ -453,7 +430,7 @@ export function MediaProfile({ type, sourceId }: { type: string; sourceId: strin
             eyebrow="18+"
             icon={<EyeOff size={24} strokeWidth={1.5} />}
             title="This title is 18+."
-            description="Turn on Show NSFW content in Settings to see 18+ anime, manga, and games."
+            description="Turn on Show NSFW content in Settings to see 18+ games."
             action={<Atom.ButtonLink href="/settings">Open settings</Atom.ButtonLink>}
           />
         ) : (

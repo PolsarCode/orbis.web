@@ -1,29 +1,24 @@
 "use client";
 
-import { App, Dropdown, InputNumber, Segmented, Select } from "antd";
+import { App, Dropdown, Segmented, Select } from "antd";
 import {
   ArrowDownAZ,
-  BookOpen,
   Bookmark,
   CalendarDays,
   Check,
   ChevronDown,
-  ChevronUp,
   CirclePlay,
   CircleX,
   Clock,
-  Gamepad2,
   Library,
   LoaderCircle,
   Lock,
-  Minus,
   MoreHorizontal,
   Pause,
   Plus,
   Search,
   Telescope,
   Trophy,
-  Tv,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -45,7 +40,6 @@ import {
   libraryPath,
   libraryStatuses,
   mediaPath,
-  mediaTypeParam,
   searchable,
   statusLabel,
 } from "@/lib/library";
@@ -58,7 +52,6 @@ import {
   type LibraryPage,
   type LibrarySort,
   type LibraryViewMode,
-  type LibraryTypeFilter as TypeFilter,
   type LibraryStatusFilter as StatusFilter,
 } from "@/stores/library-preferences-store";
 import { mediaTypes } from "./activity-card";
@@ -71,85 +64,6 @@ import { SearchScope } from "./site-search";
 import { WeeklyCharts } from "./weekly-charts";
 import { pageTitle } from "@/lib/site-title";
 import { useDocumentTitle } from "@/lib/use-document-title";
-
-export function ProgressControl({
-  entry,
-  onChange,
-}: {
-  entry: LibraryEntry;
-  onChange: (entry: LibraryEntry) => void;
-}) {
-  const { message } = App.useApp();
-  const readOnly = useReadOnly();
-  const [draft, setDraft] = useState<number | null>(entry.progress);
-  const [saving, setSaving] = useState(false);
-  const [synced, setSynced] = useState(entry.progress);
-  if (synced !== entry.progress) {
-    setSynced(entry.progress);
-    setDraft(entry.progress);
-  }
-
-  if (entry.mediaType === "game") return null;
-
-  const unit = entry.mediaType === "manga" ? "chapters" : "episodes";
-  const max = entry.total ?? undefined;
-
-  async function save(value: number) {
-    const next = Math.max(0, max === undefined ? value : Math.min(value, max));
-    if (next === entry.progress) {
-      setDraft(entry.progress);
-      return;
-    }
-    const { token } = useAuthStore.getState();
-    if (!token) return;
-    setSaving(true);
-    try {
-      onChange(await updateLibraryEntry(token, entry.id, { progress: next }));
-    } catch (e) {
-      setDraft(entry.progress);
-      message.error(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="flex items-center gap-1" aria-label={`Progress in ${unit}`}>
-      <button
-        type="button"
-        aria-label={`One fewer ${unit.slice(0, -1)}`}
-        disabled={readOnly || saving || entry.progress <= 0}
-        onClick={() => save(entry.progress - 1)}
-        className="icon-button cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Minus size={14} />
-      </button>
-      <InputNumber
-        size="small"
-        min={0}
-        max={max}
-        value={draft}
-        disabled={readOnly || saving}
-        controls={false}
-        aria-label={`${unit} done`}
-        onChange={setDraft}
-        onPressEnter={() => draft !== null && save(draft)}
-        onBlur={() => (draft !== null ? save(draft) : setDraft(entry.progress))}
-        className="w-14 text-center"
-      />
-      <span className="w-10 text-xs text-muted">/ {entry.total ?? "?"}</span>
-      <button
-        type="button"
-        aria-label={`One more ${unit.slice(0, -1)}`}
-        disabled={readOnly || saving || (max !== undefined && entry.progress >= max)}
-        onClick={() => save(entry.progress + 1)}
-        className="icon-button cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        <Plus size={14} />
-      </button>
-    </div>
-  );
-}
 
 export function StatusSelect({
   entry,
@@ -182,7 +96,7 @@ export function StatusSelect({
       className="w-36"
       options={libraryStatuses.map((value) => ({
         value,
-        label: statusLabel(value, entry.mediaType),
+        label: statusLabel(value),
       }))}
     />
   );
@@ -201,7 +115,6 @@ function ListView({
     <ul className="flex flex-col divide-y divide-divider">
       {entries.map((entry) => (
         <EntryRow key={entry.id} entry={entry}>
-          <ProgressStepper entry={entry} onChange={onChange} className="w-32 bg-rail-item" />
           <StatusSelect entry={entry} onChange={onChange} />
           <EntryMenu
             entry={entry}
@@ -242,14 +155,12 @@ const statusTones = {
 
 function StatusMenu({
   action,
-  type,
   current,
   pending,
   onPick,
   children,
 }: {
   action: string;
-  type?: MediaType;
   current?: LibraryStatus;
   pending: boolean;
   onPick: (status: LibraryStatus) => void;
@@ -265,7 +176,7 @@ function StatusMenu({
             const StatusIcon = statusIcons[status];
             return {
               key: status,
-              label: statusLabel(status, type),
+              label: statusLabel(status),
               icon: <StatusIcon size={14} />,
               extra: status === current ? <Check size={14} /> : undefined,
             };
@@ -326,7 +237,6 @@ export function AddStatusPill({
         sourceId: media.sourceId,
         status,
         isPublic: true,
-        ...(media.type !== "game" && { progress: 0 }),
       });
       onAdded(entry);
       message.success(`Added ${media.title} to your library.`);
@@ -340,7 +250,6 @@ export function AddStatusPill({
   return (
     <StatusMenu
       action="add to your library"
-      type={media.type}
       pending={pending !== null}
       onPick={add}
     >
@@ -361,7 +270,7 @@ export function AddStatusPill({
               <Plus size={13} aria-hidden className="shrink-0" />
             )
           }
-          label={pending ? statusLabel(pending, media.type) : "Add"}
+          label={pending ? statusLabel(pending) : "Add"}
           pending={pending !== null}
         />
       </button>
@@ -379,7 +288,7 @@ export function StatusPill({
   const { message } = App.useApp();
   const [pending, setPending] = useState<LibraryStatus | null>(null);
   const shown = pending ?? entry.status;
-  const label = statusLabel(shown, entry.mediaType);
+  const label = statusLabel(shown);
   const Icon = statusIcons[shown];
 
   async function change(status: LibraryStatus) {
@@ -398,7 +307,6 @@ export function StatusPill({
   return (
     <StatusMenu
       action="change your library"
-      type={entry.mediaType}
       current={entry.status}
       pending={pending !== null}
       onPick={change}
@@ -422,100 +330,9 @@ export function StatusPill({
   );
 }
 
-function ProgressStepper({
-  entry,
-  onChange,
-  className = "",
-}: {
-  entry: LibraryEntry;
-  onChange: (entry: LibraryEntry) => void;
-  className?: string;
-}) {
-  const { message } = App.useApp();
-  const readOnly = useReadOnly();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<number | null>(entry.progress);
-  const [saving, setSaving] = useState(false);
-
-  if (entry.mediaType === "game") return null;
-
-  const unit = entry.mediaType === "manga" ? "chapter" : "episode";
-  const max = entry.total ?? undefined;
-  const finished = max !== undefined && entry.progress >= max;
-
-  async function save(value: number) {
-    setEditing(false);
-    const next = Math.max(0, max === undefined ? value : Math.min(value, max));
-    const { token } = useAuthStore.getState();
-    if (!token || next === entry.progress) return;
-    setSaving(true);
-    try {
-      onChange(await updateLibraryEntry(token, entry.id, { progress: next }));
-    } catch (e) {
-      message.error(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div
-      aria-label={`Progress in ${unit}s`}
-      className={`flex h-7 items-center justify-between rounded-full text-foreground pointer-coarse:h-9 ${className}`}
-    >
-      <button
-        type="button"
-        aria-label={`One fewer ${unit}`}
-        disabled={readOnly || saving || entry.progress <= 0}
-        onClick={() => save(entry.progress - 1)}
-        className="focus-ring flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9"
-      >
-        <ChevronDown size={15} />
-      </button>
-      {editing ? (
-        <InputNumber
-          size="small"
-          autoFocus
-          min={0}
-          max={max}
-          value={draft}
-          controls={false}
-          aria-label={`${unit}s done`}
-          onChange={setDraft}
-          onPressEnter={() => draft !== null && save(draft)}
-          onBlur={() => (draft !== null ? save(draft) : setEditing(false))}
-          className="w-14"
-        />
-      ) : (
-        <button
-          type="button"
-          aria-label={`${entry.progress} of ${entry.total ?? "unknown"} ${unit}s. Type a number`}
-          disabled={readOnly}
-          onClick={() => {
-            setDraft(entry.progress);
-            setEditing(true);
-          }}
-          className="focus-ring min-w-0 cursor-text truncate rounded-sm px-1 text-[11px] font-semibold whitespace-nowrap disabled:cursor-default"
-        >
-          {entry.progress} / {entry.total ?? "?"}
-        </button>
-      )}
-      <button
-        type="button"
-        aria-label={`One more ${unit}`}
-        disabled={readOnly || saving || finished}
-        onClick={() => save(entry.progress + 1)}
-        className="focus-ring flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-9 pointer-coarse:w-9"
-      >
-        <ChevronUp size={15} />
-      </button>
-    </div>
-  );
-}
-
 type CardEntry = Pick<
   LibraryEntry,
-  "mediaType" | "sourceId" | "title" | "coverImage" | "status" | "progress" | "total"
+  "mediaType" | "sourceId" | "title" | "coverImage" | "status"
 > & {
   isPublic?: boolean;
   steam?: SteamLink | null;
@@ -523,19 +340,17 @@ type CardEntry = Pick<
 
 function CardLayout({
   entry,
-  progress,
+  steam,
   status,
   menu,
   className = "",
 }: {
   entry: CardEntry;
-  progress: ReactNode;
+  steam: ReactNode;
   status: ReactNode;
   menu?: ReactNode;
   className?: string;
 }) {
-  const menuWithProgress = Boolean(progress) && entry.mediaType !== "game";
-
   return (
     <div className={`@container relative overflow-hidden rounded-md ${className}`}>
       <Link
@@ -563,19 +378,10 @@ function CardLayout({
         )}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-1.5 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 pt-8">
-        {progress && (
-          <div className="flex items-center gap-1">
-            <div className="pointer-events-auto min-w-0 flex-1">{progress}</div>
-            {menu && menuWithProgress && (
-              <div className="pointer-events-auto shrink-0 pointer-coarse:@max-[11rem]:hidden">
-                {menu}
-              </div>
-            )}
-          </div>
-        )}
+        {steam && <div className="pointer-events-auto">{steam}</div>}
         <div className="flex items-center gap-1">
           <div className="pointer-events-auto min-w-0 flex-1">{status}</div>
-          {!menuWithProgress && menu && (
+          {menu && (
             <div className="pointer-events-auto shrink-0 pointer-coarse:@max-[11rem]:hidden">
               {menu}
             </div>
@@ -648,30 +454,10 @@ export function LibraryCard({
     <CardLayout
       entry={entry}
       className={className}
-      progress={
-        entry.mediaType === "game" ? (
-          steamHours(entry)
-        ) : (
-          <ProgressStepper entry={entry} onChange={onChange} className="bg-surface/90 shadow-sm" />
-        )
-      }
+      steam={steamHours(entry)}
       status={<StatusPill entry={entry} onChange={onChange} />}
       menu={<EntryMenu entry={entry} onChange={onChange} onRemove={onRemove} />}
     />
-  );
-}
-
-function readOnlyProgress(entry: CardEntry) {
-  if (entry.mediaType === "game") return steamHours(entry);
-  const unit = entry.mediaType === "manga" ? "chapters" : "episodes";
-
-  return (
-    <span
-      aria-label={`${entry.progress} of ${entry.total ?? "unknown"} ${unit}`}
-      className="flex h-7 items-center justify-center rounded-full bg-surface/90 px-2 text-[11px] font-semibold whitespace-nowrap text-foreground shadow-sm pointer-coarse:h-9"
-    >
-      {entry.progress} / {entry.total ?? "?"}
-    </span>
   );
 }
 
@@ -682,7 +468,7 @@ function ReadOnlyStatus({ entry, className = "" }: { entry: CardEntry; className
     <Atom.Pill tone={statusTones[entry.status]} className={`h-7 px-3 pointer-coarse:h-9 ${className}`}>
       <span className="flex min-w-0 items-center gap-1.5">
         <Icon size={13} aria-hidden className="shrink-0" />
-        <span className="truncate">{statusLabel(entry.status, entry.mediaType)}</span>
+        <span className="truncate">{statusLabel(entry.status)}</span>
       </span>
     </Atom.Pill>
   );
@@ -699,7 +485,7 @@ export function ReadOnlyLibraryCard({
     <CardLayout
       entry={entry}
       className={className}
-      progress={readOnlyProgress(entry)}
+      steam={steamHours(entry)}
       status={<ReadOnlyStatus entry={entry} className="w-full!" />}
     />
   );
@@ -721,7 +507,7 @@ export function ReadOnlyLibraryEntries({
       <ul className="flex flex-col divide-y divide-divider">
         {entries.map((entry) => (
           <EntryRow key={entry.id} entry={entry}>
-            {readOnlyProgress(entry)}
+            {steamHours(entry)}
             <ReadOnlyStatus entry={entry} />
           </EntryRow>
         ))}
@@ -738,12 +524,12 @@ export function ReadOnlyLibraryEntries({
   );
 }
 
-const SEARCH_SUGGESTIONS = ["Frieren", "One Piece", "Chainsaw Man", "Stardew Valley", "Berserk"];
+const SEARCH_SUGGESTIONS = ["Hollow Knight", "Elden Ring", "Hades", "Stardew Valley", "Celeste"];
 
 const emptyCopy = {
   all: {
     title: "Nothing here yet.",
-    description: "There’s nothing of this type in your library yet. Search for a title to add it.",
+    description: "There’s nothing in your library yet. Search for a title to add it.",
   },
   current: {
     title: "Nothing in progress.",
@@ -759,7 +545,7 @@ const emptyCopy = {
   },
   dropped: {
     title: "Nothing dropped.",
-    description: "Titles you stop watching, reading, or playing end up here.",
+    description: "Games you stop playing end up here.",
   },
   planned: {
     title: "Nothing planned.",
@@ -783,15 +569,14 @@ export function LibraryEmptyState({
   compact?: boolean;
 }) {
   const status = useLibraryPreferencesStore((state) => state.status);
-  const type = useLibraryPreferencesStore((state) => state.type);
   const setStatus = useLibraryPreferencesStore((state) => state.setStatus);
   const empty = entries.length === 0;
-  const planned = filterLibrary(entries, type, "planned").length;
+  const planned = filterLibrary(entries, "planned").length;
   const { title, description } = empty
     ? {
         title: "Your library is empty.",
         description:
-          "Track the anime, manga, and games you love, and share your progress with your communities. Search for a title to add it.",
+          "Track the games you love, and share them with your communities. Search for a title to add it.",
       }
     : emptyCopy[status];
   const Icon = statusIcons[empty ? "all" : status];
@@ -837,16 +622,11 @@ export function LibraryEmptyState({
   );
 }
 
-export function filterLibrary<T extends { mediaType: MediaType; status: LibraryStatus }>(
+export function filterLibrary<T extends { status: LibraryStatus }>(
   entries: T[],
-  type: TypeFilter,
   status: StatusFilter,
 ): T[] {
-  return entries.filter(
-    (entry) =>
-      (type === "all" || entry.mediaType === type) &&
-      (status === "all" || entry.status === status),
-  );
+  return entries.filter((entry) => status === "all" || entry.status === status);
 }
 
 export function MediaCover({
@@ -869,14 +649,8 @@ export function MediaCover({
   );
 }
 
-export function StatusBadge({
-  status,
-  type,
-}: {
-  status: LibraryStatus;
-  type?: MediaType;
-}) {
-  return <Atom.Pill tone={statusTones[status]}>{statusLabel(status, type)}</Atom.Pill>;
+export function StatusBadge({ status }: { status: LibraryStatus }) {
+  return <Atom.Pill tone={statusTones[status]}>{statusLabel(status)}</Atom.Pill>;
 }
 
 function ViewToggle() {
@@ -899,44 +673,6 @@ function iconLabel(icon: ReactNode, label: string, compact: boolean) {
       {icon}
       <span className={compact ? "hidden sm:inline" : undefined}>{label}</span>
     </span>
-  );
-}
-
-export function typeLabel(value: TypeFilter, compact = false) {
-  return iconLabel(
-    value === "all" ? <Library size={12} /> : mediaTypes[value].icon,
-    value === "all" ? "All types" : value === "game" ? "Games" : mediaTypes[value].label,
-    compact,
-  );
-}
-
-const mediaTypeValues: MediaType[] = ["anime", "manga", "game"];
-
-function TypeSelect({
-  value,
-  onChange,
-  types = mediaTypeValues,
-  size = "small",
-}: {
-  value: TypeFilter;
-  onChange: (type: TypeFilter) => void;
-  types?: MediaType[];
-  size?: "small" | "middle";
-}) {
-  return (
-    <Select<TypeFilter>
-      size={size}
-      aria-label="Media type"
-      value={value}
-      onChange={onChange}
-      popupMatchSelectWidth={false}
-      className="w-16 sm:w-32"
-      labelRender={({ value }) => typeLabel(value as TypeFilter, true)}
-      options={(["all", ...types] as TypeFilter[]).map((type) => ({
-        value: type,
-        label: typeLabel(type),
-      }))}
-    />
   );
 }
 
@@ -966,19 +702,12 @@ export function sortEntries<T extends { title: string; year?: number | null }>(
   });
 }
 
-function statusTabs(
-  entries: { mediaType: MediaType; status: LibraryStatus }[] | null,
-  type: TypeFilter,
-) {
-  const ofType = (entries ?? []).filter((entry) => type === "all" || entry.mediaType === type);
-  const typeForLabels = type === "all" ? undefined : type;
-
+function statusTabs(entries: { status: LibraryStatus }[] | null) {
   return (["all", ...libraryStatuses] as StatusFilter[]).map((value) => ({
     value,
     Icon: statusIcons[value],
-    label: value === "all" ? "All" : statusLabel(value, typeForLabels),
-    count:
-      value === "all" ? ofType.length : ofType.filter((entry) => entry.status === value).length,
+    label: value === "all" ? "All" : statusLabel(value),
+    count: filterLibrary(entries ?? [], value).length,
   }));
 }
 
@@ -990,10 +719,8 @@ export function LibraryTabs({
   bordered?: boolean;
 }) {
   const status = useLibraryPreferencesStore((state) => state.status);
-  const type = useLibraryPreferencesStore((state) => state.type);
   const setStatus = useLibraryPreferencesStore((state) => state.setStatus);
-  const setType = useLibraryPreferencesStore((state) => state.setType);
-  const tabs = statusTabs(entries, type);
+  const tabs = statusTabs(entries);
   const [tabsRef, tabsFade] = useTabScroller<HTMLDivElement>(status);
 
   return (
@@ -1023,28 +750,20 @@ export function LibraryTabs({
           );
         })}
       </div>
-      <div
-        data-tour="library-view"
-        className="ml-auto flex shrink-0 items-center gap-2 self-center max-sm:order-first max-sm:ml-0 max-sm:w-full max-sm:pt-3"
-      >
-        <TypeSelect value={type} onChange={setType} />
-      </div>
     </nav>
   );
 }
 
 export function LibraryStatusSwitch({
   entries,
-  type,
   status,
   onChange,
 }: {
-  entries: { mediaType: MediaType; status: LibraryStatus }[] | null;
-  type: TypeFilter;
+  entries: { status: LibraryStatus }[] | null;
   status: StatusFilter;
   onChange: (status: StatusFilter) => void;
 }) {
-  const tabs = statusTabs(entries, type);
+  const tabs = statusTabs(entries);
   const [tabsRef, tabsFade] = useTabScroller<HTMLDivElement>(status);
 
   return (
@@ -1078,18 +797,12 @@ export function LibraryStatusSwitch({
 export function LibraryToolbar({
   query,
   onQuery,
-  type,
-  onType,
-  types,
   sort,
   onSort,
   children,
 }: {
   query: string;
   onQuery: (query: string) => void;
-  type: TypeFilter;
-  onType: (type: TypeFilter) => void;
-  types?: MediaType[];
   sort: LibrarySort;
   onSort: (sort: LibrarySort) => void;
   children?: ReactNode;
@@ -1109,7 +822,6 @@ export function LibraryToolbar({
         data-tour="library-view"
         className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2"
       >
-        <TypeSelect value={type} onChange={onType} types={types} size="middle" />
         <Select<LibrarySort>
           aria-label="Sort by"
           value={sort}
@@ -1123,26 +835,6 @@ export function LibraryToolbar({
         <ViewToggle />
       </div>
     </div>
-  );
-}
-
-const typeOptions: { value: MediaType; label: string; icon: ReactNode }[] = [
-  { value: "anime", label: "Anime", icon: <Tv size={16} /> },
-  { value: "manga", label: "Manga", icon: <BookOpen size={16} /> },
-  { value: "game", label: "Games", icon: <Gamepad2 size={16} /> },
-];
-
-function MediaTypeSwitch({ page, type }: { page: "charts" | "discover"; type: MediaType }) {
-  const router = useRouter();
-
-  return (
-    <Segmented<MediaType>
-      block
-      aria-label={page === "charts" ? "Chart types" : "Discover types"}
-      value={type}
-      onChange={(value) => router.push(libraryPath(page, value))}
-      options={typeOptions}
-    />
   );
 }
 
@@ -1201,11 +893,11 @@ const libraryPages: { value: LibraryPage; label: string; icon: ReactNode }[] = [
   { value: "charts", label: "Charts", icon: <Trophy size={16} /> },
 ];
 
-function pageHref(page: LibraryPage, type: MediaType) {
-  return page === "mine" || page === "calendar" ? `/library?tab=${page}` : libraryPath(page, type);
+function pageHref(page: LibraryPage) {
+  return page === "mine" || page === "calendar" ? `/library?tab=${page}` : libraryPath(page);
 }
 
-function LibraryPages({ page, type }: { page: LibraryPage | null; type: MediaType }) {
+function LibraryPages({ page }: { page: LibraryPage | null }) {
   return (
     <nav
       aria-label="Catalog pages"
@@ -1215,7 +907,7 @@ function LibraryPages({ page, type }: { page: LibraryPage | null; type: MediaTyp
       {libraryPages.map(({ value, label, icon }) => (
         <Atom.TabLink
           key={value}
-          href={pageHref(value, type)}
+          href={pageHref(value)}
           active={page === value}
           className="-mb-px"
         >
@@ -1233,22 +925,19 @@ export function LibraryView() {
   const router = useRouter();
   const page = libraryPages.find(({ value }) => value === params.get("tab"))?.value ?? null;
   const mine = page === "mine";
-  const type = mediaTypeParam(params.get("type"));
   const [hydrated, setHydrated] = useState(false);
   const [query, setQuery] = useState("");
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const signedIn = useAuthStore((state) => Boolean(state.token));
   const status = useLibraryPreferencesStore((state) => state.status);
-  const filterType = useLibraryPreferencesStore((state) => state.type);
   const sort = useLibraryPreferencesStore((state) => state.sort);
   const setStatus = useLibraryPreferencesStore((state) => state.setStatus);
-  const setFilterType = useLibraryPreferencesStore((state) => state.setType);
   const setSort = useLibraryPreferencesStore((state) => state.setSort);
   const search = searchable(query.trim());
   const searched =
     entries && entries.filter((entry) => !search || searchable(entry.title).includes(search));
-  const shown = searched && sortEntries(filterLibrary(searched, filterType, status), sort);
+  const shown = searched && sortEntries(filterLibrary(searched, status), sort);
 
   useEffect(() => {
     let active = true;
@@ -1268,8 +957,8 @@ export function LibraryView() {
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!page || ((page === "mine" || page === "calendar") && !signedIn)) router.replace(pageHref("discover", type));
-  }, [hydrated, page, router, type, signedIn]);
+    if (!page || ((page === "mine" || page === "calendar") && !signedIn)) router.replace(pageHref("discover"));
+  }, [hydrated, page, router, signedIn]);
 
   useEffect(() => {
     const { token } = useAuthStore.getState();
@@ -1292,29 +981,25 @@ export function LibraryView() {
         lead="titles"
         onAdded={(entry) => setEntries((current) => current && [entry, ...current])}
       />
-      <LibraryPages page={page} type={type} />
+      <LibraryPages page={page} />
       <div className="flex min-h-0 flex-1">
         <Template.PageColumn>
           {!page ? null : page === "calendar" ? (
             signedIn && <LibraryCalendar />
-          ) : page !== "mine" ? (
-            <div className="flex flex-col gap-6">
-              <MediaTypeSwitch page={page} type={type} />
-              {page === "charts" ? <WeeklyCharts /> : <LibraryDiscover />}
-            </div>
+          ) : page === "charts" ? (
+            <WeeklyCharts />
+          ) : page === "discover" ? (
+            <LibraryDiscover />
           ) : !signedIn ? null : (
             <div className="flex flex-col gap-4">
               <LibraryToolbar
                 query={query}
                 onQuery={setQuery}
-                type={filterType}
-                onType={setFilterType}
                 sort={sort}
                 onSort={setSort}
               />
               <LibraryStatusSwitch
                 entries={searched}
-                type={filterType}
                 status={status}
                 onChange={setStatus}
               />

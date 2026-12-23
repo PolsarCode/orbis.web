@@ -23,7 +23,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 const description =
-  "Orbis is a home for fan communities, with a feed for quick updates and a library to track what you’re watching, reading, and playing.";
+  "Orbis is a home for fan communities, with a feed for quick updates and a library to track the games you play.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

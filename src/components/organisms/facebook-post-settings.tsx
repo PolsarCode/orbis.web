@@ -21,35 +21,35 @@ const copy: Record<FacebookPostKind, PostCopy> = {
   cover: {
     label: "Change the Page cover every Monday",
     description:
-      "Fills the cover with the new weekly charts: a tilted row each for anime, manga and games, starting with each #1. The cover changes quietly, without a post or a notification.",
+      "Fills the cover with tilted rows of the games on the new weekly chart. The cover changes quietly, without a post or a notification.",
     confirmTitle: "Change the Page cover now?",
     confirmDescription:
-      "Sets this week’s trending anime, manga and games as the Facebook Page cover.",
+      "Sets this week’s trending games as the Facebook Page cover.",
     postedMessage: "Changed the Facebook Page cover.",
   },
   spotlight: {
     label: "Spotlight on Tuesdays",
     description:
-      "One title from this week’s charts with its synopsis. Takes turns between anime, manga and games.",
+      "One game from this week’s chart with its synopsis.",
     confirmTitle: "Post a spotlight to Facebook now?",
-    confirmDescription: "Posts one title from this week’s charts to the Orbis Facebook Page.",
+    confirmDescription: "Posts one game from this week’s chart to the Orbis Facebook Page.",
     postedMessage: "Posted the spotlight to Facebook.",
   },
   debate: {
     label: "Join the debate on Wednesdays",
-    description: "The weekly chart with the most comments, once it has at least 3.",
+    description: "This week’s chart, once its discussion has at least 3 comments.",
     confirmTitle: "Post the debate to Facebook now?",
     confirmDescription:
-      "Posts this week’s chart with the most comments, if one has at least 3.",
+      "Posts this week’s chart, if its discussion has at least 3 comments.",
     postedMessage: "Posted the debate to Facebook.",
   },
   "most-added": {
     label: "Most added on Thursdays",
     description:
-      "The 5 titles members added most in the last 7 days. Takes turns between anime, manga and games.",
-    confirmTitle: "Post the most added titles to Facebook now?",
-    confirmDescription: "Posts the 5 titles members added most in the last 7 days.",
-    postedMessage: "Posted the most added titles to Facebook.",
+      "The 5 games members added most in the last 7 days.",
+    confirmTitle: "Post the most added games to Facebook now?",
+    confirmDescription: "Posts the 5 games members added most in the last 7 days.",
+    postedMessage: "Posted the most added games to Facebook.",
   },
   hashtags: {
     label: "Trending hashtags on Fridays",
@@ -77,16 +77,16 @@ const copy: Record<FacebookPostKind, PostCopy> = {
   season: {
     label: "Season lineup",
     description:
-      "This season’s anime, manga and games, on the first three days of each season.",
+      "This season’s games, on the third day of each season.",
     confirmTitle: "Post this season’s lineup to Facebook now?",
-    confirmDescription: "Posts this season’s anime, manga and games lineups.",
+    confirmDescription: "Posts this season’s games lineup.",
     postedMessage: "Posted this season’s lineup to Facebook.",
   },
   coming: {
     label: "Coming next season",
-    description: "Next season’s anime and games, two weeks before it starts.",
+    description: "Next season’s games, about two weeks before it starts.",
     confirmTitle: "Post next season’s lineup to Facebook now?",
-    confirmDescription: "Posts next season’s anime and games.",
+    confirmDescription: "Posts next season’s games.",
     postedMessage: "Posted next season’s lineup to Facebook.",
   },
 };

@@ -21,13 +21,9 @@ const GENRES = 4;
 const { background, surface, divider, muted } = palette.dark;
 
 const chips: Record<MediaType, string> = {
-  anime: "ANIME SPOTLIGHT",
-  manga: "MANGA SPOTLIGHT",
   game: "GAME SPOTLIGHT",
 };
 const captions: Record<MediaType, string> = {
-  anime: "Find your next watch on Orbis",
-  manga: "Find your next read on Orbis",
   game: "Find your next game on Orbis",
 };
 
@@ -83,7 +79,7 @@ function SpotlightImage({
             {media.title}
           </div>
           <div style={{ display: "flex", fontSize: 24, color: muted }}>
-            {metaLine(type, media.details, true)}
+            {metaLine(media.details, true)}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             {media.score !== null && <Pill score>{`★ ${media.score.toFixed(1)}`}</Pill>}

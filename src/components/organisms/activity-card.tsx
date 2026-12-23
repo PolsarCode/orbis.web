@@ -1,33 +1,29 @@
 "use client";
 
-import { BookOpen, Gamepad2, Tv } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import * as Molecule from "@molecule";
 import type { Activity, MediaType } from "@/lib/api";
 import { displayName } from "@/lib/display-name";
-import { activityText, mediaPath, progressText } from "@/lib/library";
+import { activityText, mediaPath } from "@/lib/library";
 import { timeAgo } from "@/lib/time";
 import { toggleLike } from "@/lib/votes";
 import { RepostActions } from "./repost-actions";
 
 export const mediaTypes: Record<MediaType, { label: string; icon: ReactNode }> = {
-  anime: { label: "Anime", icon: <Tv size={12} /> },
-  manga: { label: "Manga", icon: <BookOpen size={12} /> },
   game: { label: "Game", icon: <Gamepad2 size={12} /> },
 };
 
 export function ActivitySummary({
   activity,
 }: {
-  activity: Pick<Activity, "author" | "media" | "status" | "progress" | "createdAt" | "steam">;
+  activity: Pick<Activity, "author" | "media" | "status" | "createdAt" | "steam">;
 }) {
   const { author, media } = activity;
   const kind = mediaTypes[media.type];
-  const [verb, suffix] = activity.progress
-    ? progressText(activity.progress, media.type)
-    : activityText(activity.status, media.type);
+  const [verb, suffix] = activityText(activity.status);
   const href = mediaPath(media.type, media.sourceId);
 
   return (

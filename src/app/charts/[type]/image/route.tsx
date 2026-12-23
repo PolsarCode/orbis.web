@@ -14,7 +14,7 @@ import {
   typeNames,
 } from "@/lib/facebook-image";
 import { imageData, retina } from "@/lib/image-data";
-import { countLabel } from "@/lib/library";
+import { yearLabel } from "@/lib/library";
 import { palette } from "@/lib/palette";
 import { SHARE_IMAGE, shareBackdrop } from "@/lib/share-backdrop";
 import { weekRange } from "@/lib/time";
@@ -170,7 +170,7 @@ function PodiumCard({ entry, images }: { entry: ChartEntry; images: Images }) {
             {entry.media.title}
           </div>
           <div style={{ display: "flex", fontSize: featured ? 24 : 20, color: "rgba(255,255,255,0.78)" }}>
-            {countLabel(entry.media)}
+            {yearLabel(entry.media)}
           </div>
         </div>
       </div>
@@ -219,7 +219,7 @@ function Row({ entry, cover, first }: { entry: ChartEntry; cover: string | null;
         >
           {entry.media.title}
         </div>
-        <div style={{ display: "flex", fontSize: 20, color: muted }}>{countLabel(entry.media)}</div>
+        <div style={{ display: "flex", fontSize: 20, color: muted }}>{yearLabel(entry.media)}</div>
       </div>
     </div>
   );

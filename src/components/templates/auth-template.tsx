@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import * as Organism from "@organism";
 
 export function AuthTemplate({ children }: { children: ReactNode }) {
-  const spotlight = Organism.useAnimeSpotlight();
+  const spotlight = Organism.useGameSpotlight();
 
   return (
     <div className="relative isolate min-h-dvh">
-      <Organism.AnimeBackdrop
+      <Organism.GameBackdrop
         spotlight={spotlight}
         overlay="bg-background/85 lg:bg-transparent lg:bg-gradient-to-r lg:from-background lg:from-35% lg:via-background/80 lg:to-black/30"
       />
@@ -32,7 +32,7 @@ export function AuthTemplate({ children }: { children: ReactNode }) {
           <p className="max-w-md text-sm leading-relaxed text-white/85 drop-shadow">
             A place for the stories you love and the people who love them too.
           </p>
-          <Organism.AnimeSpotlightLink
+          <Organism.GameSpotlightLink
             spotlight={spotlight}
             className="mt-2 self-start text-foreground sm:max-w-xs"
           />

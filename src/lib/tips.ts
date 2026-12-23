@@ -23,7 +23,7 @@ export const tips: Tip[] = [
   {
     id: "spoilers",
     title: "Hide spoilers behind a warning",
-    body: "Use the eye button when you write a post, comment, or forum reply to hide it until readers choose to show it. Add a short note like “Episode 12” so people know what it’s about.",
+    body: "Use the eye button when you write a post, comment, or forum reply to hide it until readers choose to show it. Add a short note like “Final boss” so people know what it’s about.",
   },
   {
     id: "community-forums",
@@ -129,7 +129,7 @@ export const tips: Tip[] = [
   {
     id: "library-dock",
     title: "Update your library from any page",
-    body: "Pull up the bar at the bottom of the screen to change what you’re watching, reading, or playing without leaving the page.",
+    body: "Pull up the bar at the bottom of the screen to change what you’re playing without leaving the page.",
   },
   {
     id: "reposts",
@@ -144,14 +144,14 @@ export const tips: Tip[] = [
   },
   {
     id: "weekly-charts",
-    title: "See this week’s top titles",
-    body: "Charts in the Catalog ranks the most popular anime, manga, and games every week, with arrows for what moved up or down. Use the download button to save a chart as an image to share.",
+    title: "See this week’s top games",
+    body: "Charts in the Catalog ranks the most popular games every week, with arrows for what moved up or down. Use the download button to save a chart as an image to share.",
     action: { label: "Open charts", href: "/library?tab=charts" },
   },
   {
     id: "library-calendar",
-    title: "See what’s airing this week",
-    body: "Calendar in the Catalog shows when new episodes of the anime you’re watching air, in your own time zone, and when the games you plan to play come out. Switch between a month grid and a week list.",
+    title: "See what’s coming out",
+    body: "Calendar in the Catalog shows when the games you plan to play come out. Switch between a month grid and a week list.",
     action: { label: "Open calendar", href: "/library?tab=calendar" },
   },
   {
@@ -163,18 +163,18 @@ export const tips: Tip[] = [
   {
     id: "notification-settings",
     title: "Choose which notifications you get",
-    body: "The Notifications tab in Settings lets you turn off each kind of notification, like new episodes, game releases, mentions, or reposts, and turn off pop-ups on this device.",
+    body: "The Notifications tab in Settings lets you turn off each kind of notification, like game releases, mentions, or reposts, and turn off pop-ups on this device.",
     action: { label: "Open Notifications", href: "/settings?tab=notifications" },
   },
   {
     id: "chart-discussions",
-    title: "Talk about the weekly charts",
+    title: "Talk about the weekly chart",
     body: "Every weekly chart has its own discussion under the list. Share what you think of this week’s picks, or look back at earlier weeks.",
     action: { label: "Join the discussion", href: "/library?tab=charts#discussion" },
   },
   {
     id: "community-discord-charts",
-    title: "Post the weekly charts to Discord",
-    body: "If you run a community, connect a Discord channel for weekly charts under Connections in the community’s settings. Every Monday, the anime, manga, and games charts you pick are posted there together, with your message.",
+    title: "Post the weekly chart to Discord",
+    body: "If you run a community, connect a Discord channel for the weekly chart under Connections in the community’s settings. Every Monday, the games chart is posted there with your message.",
   },
 ];

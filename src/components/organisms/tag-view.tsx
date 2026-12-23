@@ -183,7 +183,7 @@ function CommentItem({
       />
       {target.type === "chart" ? (
         <Atom.ButtonLink
-          href={`${libraryPath("charts", target.chart.type, target.chart.week)}#discussion`}
+          href={`${libraryPath("charts", target.chart.week)}#discussion`}
           size="small"
           variant="secondary"
           icon={<MessagesSquare size={14} />}

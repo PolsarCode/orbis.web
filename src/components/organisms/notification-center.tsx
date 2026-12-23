@@ -18,7 +18,6 @@ import {
   Quote,
   Repeat,
   Reply,
-  Tv,
   UserCheck,
   UserPlus,
   Users,
@@ -57,7 +56,6 @@ const typeIcons: Record<NotificationType, ReactNode> = {
   forum_quote: <Quote size={12} />,
   repost: <Repeat size={12} />,
   quote: <MessageSquareQuote size={12} />,
-  episode_aired: <Tv size={12} />,
   game_released: <Gamepad2 size={12} />,
   game_date: <CalendarDays size={12} />,
 };

@@ -34,7 +34,7 @@ export default async function FindUsPage() {
   return (
     <Template.LegalTemplate title="Find us" updated="November 10, 2026">
       <p>
-        Follow Orbis for the weekly anime, manga, and games charts, new features, and news about
+        Follow Orbis for the weekly games chart, new features, and news about
         the app.
       </p>
       <div className="flex flex-col gap-4">

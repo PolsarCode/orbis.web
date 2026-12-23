@@ -38,7 +38,6 @@ import {
   type FriendUser,
   type LibraryEntry,
   type MediaResult,
-  type MediaType,
   type Post,
   type Report,
   type TagSearchResult,
@@ -149,17 +148,9 @@ function plainText(html: string) {
   return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
 }
 
-function interleave(groups: Record<MediaType, MediaResult[]>) {
-  const lists = (Object.keys(mediaTypes) as MediaType[]).map((type) => groups[type] ?? []);
-  const longest = Math.max(0, ...lists.map((list) => list.length));
-  return Array.from({ length: longest }, (_, index) =>
-    lists.flatMap((list) => (list[index] ? [list[index]] : [])),
-  ).flat();
-}
-
 const loadPosts = (token: string, query: string) => searchPosts(token, query);
 const loadTags = (token: string, query: string) => searchTags(token, query);
-const loadTitles = (token: string, query: string) => searchLibrary(token, query).then(interleave);
+const loadTitles = (token: string, query: string) => searchLibrary(token, query).then(({ game }) => game);
 const loadPeople = (token: string, query: string) => searchPeople(token, query.replace(/^@/, ""));
 const loadCommunities = (token: string, query: string) => searchCommunities(token, query);
 const loadTickets = (token: string, query: string) => searchReports(token, query);
@@ -354,7 +345,7 @@ function SearchHome({
       </ResultSection>
       {!hasRecent && (
         <p className="px-2 text-xs text-muted">
-          Search people, communities, anime, manga, games, posts, and tags from anywhere.
+          Search people, communities, games, posts, and tags from anywhere.
         </p>
       )}
     </div>
@@ -490,7 +481,7 @@ function SearchPanel({
             entry ? (
               <span className="flex items-center gap-1 text-xs font-semibold text-online">
                 <Check size={14} aria-hidden />
-                {statusLabel(entry.status, entry.mediaType)}
+                {statusLabel(entry.status)}
               </span>
             ) : (
               <AddToLibraryButton media={media} onAdded={added} label="Add" />
@@ -550,7 +541,7 @@ function SearchPanel({
       library && { query: search, data: library.filter((entry) => entry.title.toLowerCase().includes(needle)) },
       (entry: LibraryEntry) => {
         const href = mediaPath(entry.mediaType, entry.sourceId);
-        const subtitle = statusLabel(entry.status, entry.mediaType);
+        const subtitle = statusLabel(entry.status);
         return (
           <ResultRow
             key={entry.id}
