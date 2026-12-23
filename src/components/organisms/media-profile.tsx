@@ -75,6 +75,9 @@ function outsideLinks(profile: Profile) {
   if (typeof profile.details.steamUrl === "string") {
     links.push({ label: "View on Steam", url: profile.details.steamUrl });
   }
+  if (profile.source?.provider === "igdb") {
+    links.push({ label: "Game metadata by IGDB", url: profile.source.url });
+  }
   return links;
 }
 
