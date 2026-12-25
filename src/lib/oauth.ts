@@ -10,6 +10,7 @@ const NONCE_KEY = "oauth-nonce";
 const SIGNUP_KEY = "oauth-signup";
 const AVATAR_KEY = "oauth-avatar";
 const SERVERS_KEY = "oauth-discord-servers";
+const BOT_KEY = "oauth-bot";
 
 export type PendingSignup = {
   provider: OAuthProvider;
@@ -73,9 +74,16 @@ export async function startOAuth(
 ) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   sessionStorage.setItem(NONCE_KEY, nonce);
-  window.location.assign(
-    await getOAuthUrl(provider, nonce, token, communityId, client, target),
-  );
+  const url = await getOAuthUrl(provider, nonce, token, communityId, client, target);
+  if (target === "bot") sessionStorage.setItem(BOT_KEY, String(communityId));
+  else sessionStorage.removeItem(BOT_KEY);
+  window.location.assign(url);
+}
+
+export function takeBotReturn() {
+  const communityId = sessionStorage.getItem(BOT_KEY);
+  sessionStorage.removeItem(BOT_KEY);
+  return communityId ? `/bot?community=${communityId}` : null;
 }
 
 export function savePendingSignup(signup: PendingSignup) {

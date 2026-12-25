@@ -3,6 +3,7 @@ export * from "./activity-card";
 export * from "./game-spotlight";
 export * from "./application-settings";
 export * from "./auth-form";
+export * from "./bot-view";
 export * from "./desktop-badge";
 export * from "./document-title";
 export * from "./invite-card-button";

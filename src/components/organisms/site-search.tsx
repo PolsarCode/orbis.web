@@ -5,6 +5,7 @@ import {
   Bell,
   Check,
   Clock,
+  Bot,
   Compass,
   Hash,
   Library,
@@ -48,6 +49,7 @@ import { spoilerLabel } from "@/lib/spoiler";
 import { tagHref } from "@/lib/tags";
 import { ticketNumber } from "@/lib/ticket";
 import { useAuthStore } from "@/stores/auth-store";
+import { useCommunityStore } from "@/stores/community-store";
 import {
   searchSources,
   useSearchStore,
@@ -85,6 +87,8 @@ const shortcuts = [
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+
+const botShortcut = { href: "/bot", label: "Bot", icon: Bot };
 
 type RecentItem = { href: string; title: string; subtitle: string };
 type Recent = { queries: string[]; items: RecentItem[] };
@@ -279,6 +283,9 @@ function SearchHome({
   onClear: () => void;
 }) {
   const hasRecent = recent.queries.length > 0 || recent.items.length > 0;
+  const canUseBot = useCommunityStore((state) =>
+    state.communities.some((community) => community.canUseBot),
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -332,7 +339,7 @@ function SearchHome({
       )}
       <ResultSection title="Go to">
         <ul>
-          {shortcuts.map(({ href, label, icon: Icon }) => (
+          {(canUseBot ? [...shortcuts, botShortcut] : shortcuts).map(({ href, label, icon: Icon }) => (
             <ResultRow
               key={href}
               href={href}

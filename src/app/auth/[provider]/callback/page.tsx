@@ -16,6 +16,7 @@ import {
   saveDiscordServers,
   savePendingAvatar,
   savePendingSignup,
+  takeBotReturn,
   takeOAuthNonce,
 } from "@/lib/oauth";
 import { useAuthStore } from "@/stores/auth-store";
@@ -28,6 +29,7 @@ function Callback() {
   const loginWithToken = useAuthStore((state) => state.loginWithToken);
   const signedIn = useAuthStore((state) => Boolean(state.token));
   const [error, setError] = useState<string | null>(null);
+  const [botReturn, setBotReturn] = useState<string | null>(null);
   const [appLink, setAppLink] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -53,8 +55,16 @@ function Callback() {
       }
 
       const nonce = takeOAuthNonce();
+      const botPage = takeBotReturn();
+      setBotReturn(botPage);
       if (!isOAuthProvider(provider)) throw new Error("That login provider isn’t supported.");
-      if (params.get("error") === "access_denied") throw new Error("Login was cancelled.");
+      if (params.get("error") === "access_denied") {
+        if (botPage) {
+          router.replace(botPage);
+          return;
+        }
+        throw new Error("Login was cancelled.");
+      }
       if (!code || !state || !nonce) throw new Error("That login link didn’t work. Please try again.");
 
       const result = await completeOAuth(
@@ -69,6 +79,8 @@ function Callback() {
       } else if (result.signup) {
         savePendingSignup({ provider, ...result.signup });
         router.replace("/register/username");
+      } else if (result.communityId && botPage) {
+        router.replace(botPage);
       } else if (result.communityId) {
         if (result.servers) {
           saveDiscordServers({ communityId: result.communityId, ...result.servers });
@@ -91,10 +103,10 @@ function Callback() {
         <Atom.Heading>Couldn’t continue with {label}</Atom.Heading>
         <Atom.ErrorMessage>{error}</Atom.ErrorMessage>
         <Link
-          href={signedIn ? "/settings?tab=connections" : "/login"}
+          href={botReturn ?? (signedIn ? "/settings?tab=connections" : "/login")}
           className="focus-ring rounded-sm text-sm text-accent hover:underline"
         >
-          {signedIn ? "Back to settings" : "Back to log in"}
+          {botReturn ? "Back to Bot" : signedIn ? "Back to settings" : "Back to log in"}
         </Link>
       </div>
     );

@@ -24,6 +24,7 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   Compass,
   Folder,
+  Bot,
   House,
   Orbit,
   Plus,
@@ -311,6 +312,7 @@ export function CommunityRail() {
   const pathname = usePathname();
   const homeActive = pathname === "/" || pathname.startsWith("/tags/");
   const inLibrary = pathname === "/library" || pathname.startsWith("/library/");
+  const inBot = pathname === "/bot";
   const communities = useCommunityStore((state) => state.communities);
   const layout = useCommunityStore((state) => state.layout);
   const fetchCommunities = useCommunityStore((state) => state.fetchCommunities);
@@ -651,6 +653,18 @@ export function CommunityRail() {
             <Orbit size={20} />
           </Link>
         </RailSlot>
+        {communities.some(({ canUseBot }) => canUseBot) && (
+          <RailSlot label="Bot">
+            <Link
+              href="/bot"
+              aria-label="Bot"
+              aria-current={inBot ? "page" : undefined}
+              className={itemClass(inBot)}
+            >
+              <Bot size={20} />
+            </Link>
+          </RailSlot>
+        )}
         <li aria-hidden className="h-px w-full shrink-0 bg-divider" />
       </ul>
       <DndContext
