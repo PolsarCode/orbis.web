@@ -3107,6 +3107,28 @@ export async function getExpMembers(
   return res.json();
 }
 
+export type ChatDay = { date: string; discord: number; twitch: number; members: number };
+
+export type ChatActivity = {
+  messages: number;
+  members: number;
+  exp: number;
+  days: ChatDay[];
+};
+
+export async function getChatActivity(
+  token: string,
+  communityId: number,
+  days: number,
+): Promise<ChatActivity> {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const query = new URLSearchParams({ days: String(days), timeZone: timeZone ?? "UTC" });
+  const res = await send(token, `/communities/${communityId}/bot/activity?${query}`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the analytics."));
+  return res.json();
+}
+
 export async function disconnectBot(
   token: string,
   communityId: number,

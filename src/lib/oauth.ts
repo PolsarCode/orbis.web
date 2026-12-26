@@ -83,7 +83,7 @@ export async function startOAuth(
 export function takeBotReturn() {
   const communityId = sessionStorage.getItem(BOT_KEY);
   sessionStorage.removeItem(BOT_KEY);
-  return communityId ? `/bot?community=${communityId}` : null;
+  return communityId ? `/bot?community=${communityId}&tab=settings` : null;
 }
 
 export function savePendingSignup(signup: PendingSignup) {

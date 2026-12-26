@@ -426,22 +426,22 @@ export const pageTours = {
   ],
   bot: [
     {
-      target: "bot-connections",
+      target: "bot-analytics-tab",
       placement: "bottom",
-      title: "Add the bot",
-      description: "Connect one Discord server and one Twitch channel to your community.",
+      title: "See how your chat is doing",
+      description: "Messages, active members, and EXP from your Discord server and Twitch channel.",
     },
     {
-      target: "bot-exp",
-      placement: "top",
+      target: "bot-exp-tab",
+      placement: "bottom",
       title: "Reward chatting",
       description: "Choose how much EXP a message earns, and set custom amounts for Discord channels.",
     },
     {
-      target: "bot-access",
-      placement: "top",
-      title: "Share access",
-      description: "By default, only you can see this page. Check the admins who can use it too.",
+      target: "bot-settings-tab",
+      placement: "bottom",
+      title: "Connect the bot",
+      description: "Add your Discord server and Twitch channel here. Owners also choose which admins can use this page.",
     },
   ],
   reports: [

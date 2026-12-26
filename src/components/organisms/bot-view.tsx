@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox, InputNumber, Popconfirm, Select, Switch } from "antd";
-import { Hash, Plus, Trash2 } from "lucide-react";
+import { ChartColumn, Hash, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as Atom from "@atom";
@@ -26,9 +26,11 @@ import {
 import { displayName } from "@/lib/display-name";
 import { OAUTH_PROVIDERS, oauthColors, oauthLabels, startOAuth } from "@/lib/oauth";
 import { useReadOnly } from "@/lib/read-only";
+import { useTabScroller } from "@/lib/use-tab-scroller";
 import { useSignOutRedirect } from "@/lib/use-sign-out-redirect";
 import { requireToken, useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
+import { BotAnalytics } from "./bot-analytics";
 import { OAuthConnectionRow, OAuthIcon } from "./oauth-buttons";
 import { PageTour } from "./onboarding";
 import { PanelHeading, SidePanel } from "./side-panel";
@@ -47,9 +49,47 @@ const connectLabels: Record<OAuthProvider, string> = {
   twitch: "Connect channel",
 };
 
+const botTabs = [
+  { value: "analytics", label: "Analytics", icon: <ChartColumn size={16} /> },
+  { value: "exp", label: "EXP", icon: <Sparkles size={16} /> },
+  { value: "settings", label: "Settings", icon: <Settings size={16} /> },
+] as const;
+
+type BotTab = (typeof botTabs)[number]["value"];
+
+function botHref(communityId: number, tab: BotTab) {
+  return `/bot?community=${communityId}${tab === "analytics" ? "" : `&tab=${tab}`}`;
+}
+
+function BotTabs({ communityId, tab }: { communityId: number; tab: BotTab }) {
+  const [tabsRef, tabsFade] = useTabScroller<HTMLElement>(tab);
+
+  return (
+    <nav
+      ref={tabsRef}
+      style={tabsFade}
+      aria-label="Bot sections"
+      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 sm:px-8"
+    >
+      {botTabs.map(({ value, label, icon }) => (
+        <Atom.TabLink
+          key={value}
+          href={botHref(communityId, value)}
+          active={tab === value}
+          data-tour={`bot-${value}-tab`}
+          className="-mb-px"
+        >
+          {icon}
+          {label}
+        </Atom.TabLink>
+      ))}
+    </nav>
+  );
+}
+
 const disconnectNotes: Record<OAuthProvider, string> = {
-  discord: "The bot leaves your server and stops counting EXP there.",
-  twitch: "The bot stops reading your chat and counting EXP there.",
+  discord: "The bot leaves your server and stops counting messages there.",
+  twitch: "The bot leaves your chat and stops counting messages there.",
 };
 
 function errorText(error: unknown) {
@@ -141,10 +181,10 @@ function BotConnections({
   }
 
   return (
-    <div data-tour="bot-connections">
+    <div>
       <Molecule.SettingsSection
         title="Connections"
-        description="Each community can connect one Discord server and one Twitch channel."
+        description="Each community can connect one Discord server and one Twitch channel. Once connected, Orbis counts how many messages each person sends, but never saves what they say. Let your members know first."
       >
         {OAUTH_PROVIDERS.map((platform) => {
           const connection = bot[platform];
@@ -393,15 +433,13 @@ function ExpSettings({
 
   return (
     <section
-      data-tour="bot-exp"
       className="flex flex-col gap-5 rounded-lg border border-divider bg-surface p-5 sm:p-6"
     >
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h3 className="font-display text-xl font-bold">EXP</h3>
           <p className="text-xs text-muted">
-            Members earn EXP for chatting. Orbis counts messages but never saves what they say. Let
-            your members know before you turn it on.
+            Members earn EXP for chatting. You choose how much, and how often a message counts.
           </p>
         </div>
         <Switch
@@ -546,7 +584,7 @@ function AccessSettings({ communityId }: { communityId: number }) {
   }
 
   return (
-    <div data-tour="bot-access">
+    <div>
       <Molecule.SettingsSection
         title="Access"
         description="By default, only you can see this page. Check the admins who can use it too. They can change everything here except this list."
@@ -703,9 +741,11 @@ function TopMembers({ communityId }: { communityId: number }) {
 
 function CommunityBotSettings({
   community,
+  tab,
   picker,
 }: {
   community: Community;
+  tab: BotTab;
   picker: ReactNode;
 }) {
   const [bot, setBot] = useState<CommunityBot | null>(null);
@@ -752,9 +792,23 @@ function CommunityBotSettings({
           {bot && (
             <>
               <PageTour name="bot" />
-              <BotConnections communityId={community.id} bot={bot} onChanged={load} />
-              <ExpSettings key={version} communityId={community.id} bot={bot} onSaved={setBot} />
-              {community.role === "owner" && <AccessSettings communityId={community.id} />}
+              {tab === "analytics" && (
+                <BotAnalytics
+                  communityId={community.id}
+                  bot={bot}
+                  expHref={botHref(community.id, "exp")}
+                  settingsHref={botHref(community.id, "settings")}
+                />
+              )}
+              <div hidden={tab !== "exp"}>
+                <ExpSettings key={version} communityId={community.id} bot={bot} onSaved={setBot} />
+              </div>
+              {tab === "settings" && (
+                <>
+                  <BotConnections communityId={community.id} bot={bot} onChanged={load} />
+                  {community.role === "owner" && <AccessSettings communityId={community.id} />}
+                </>
+              )}
             </>
           )}
         </div>
@@ -780,6 +834,7 @@ export function BotView() {
     else if (noAccess) router.replace("/");
   }, [noAccess, router]);
 
+  const tab = botTabs.find(({ value }) => value === params.get("tab"))?.value ?? "analytics";
   const requested = Number(params.get("community"));
   const selected = allowed.find(({ id }) => id === requested) ?? allowed[0];
 
@@ -800,14 +855,16 @@ export function BotView() {
       <Template.PageHeader>
         <Atom.Heading>Bot</Atom.Heading>
       </Template.PageHeader>
+      <BotTabs communityId={selected.id} tab={tab} />
       <CommunityBotSettings
         key={selected.id}
         community={selected}
+        tab={tab}
         picker={
           <CommunityPicker
             communities={allowed}
             selected={selected}
-            onSelect={(id) => router.replace(`/bot?community=${id}`, { scroll: false })}
+            onSelect={(id) => router.replace(botHref(id, tab), { scroll: false })}
           />
         }
       />
