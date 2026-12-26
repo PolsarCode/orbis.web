@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <Template.LegalTemplate title="Privacy policy" updated="November 7, 2026">
+    <Template.LegalTemplate title="Privacy policy" updated="December 25, 2026">
       <p>
         This policy explains what information Orbis collects when you use the
         service, how we use it, and the choices you have. We collect only what
@@ -49,6 +49,14 @@ export default function PrivacyPage() {
           browser type, and the time of the request, to keep the service secure
           and working.
         </li>
+        <li>
+          <strong>Chat activity:</strong> when a community connects the Orbis
+          bot and turns on EXP, we count messages sent in its Discord server
+          and Twitch chat. We store the Discord or Twitch account ID, its
+          display name, the EXP it earned, and when a message last counted. We
+          never store what the messages say. This includes people without an
+          Orbis account.
+        </li>
       </ul>
 
       <h2>How we use your information</h2>
@@ -81,6 +89,11 @@ export default function PrivacyPage() {
         </li>
         <li>Your online status is visible only to your accepted friends.</li>
         <li>Your email address is never shown to other members.</li>
+        <li>
+          The EXP you earn in a community is visible to its owner and the
+          admins they choose. If you are a member there, it is shown with your
+          Orbis profile when your Discord or Twitch account is linked.
+        </li>
       </ul>
 
       <h2>Storage in your browser</h2>
@@ -135,7 +148,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Linked accounts</strong> such as Discord, Twitch, and Steam
           are disconnected, and the links and tokens we stored for them are
-          deleted.
+          deleted, along with the EXP those accounts earned.
         </li>
       </ul>
 

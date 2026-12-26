@@ -72,6 +72,7 @@ export type Community = {
   isVerified: boolean;
   createdAt: string;
   role?: CommunityRole | null;
+  canUseBot?: boolean;
   memberCount?: number;
   twitchLogin?: string | null;
   showTwitchLive?: boolean;
@@ -2782,7 +2783,7 @@ export async function getPublicCommunities(): Promise<PublicCommunity[]> {
 
 export type OAuthProvider = "discord" | "twitch";
 
-export type OAuthTarget = "channel" | "charts";
+export type OAuthTarget = "channel" | "charts" | "bot";
 
 export type OAuthConnection = {
   provider: OAuthProvider;
@@ -3031,6 +3032,115 @@ export async function updateDiscordChartChannel(
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
   return (await res.json()).channel;
+}
+
+export type ExpRule = {
+  platform: OAuthProvider;
+  channelId: string;
+  channelName: string | null;
+  amount: number;
+  waitMinutes: number;
+  enabled: boolean;
+};
+
+export type CommunityBot = {
+  discord: { name: string | null } | null;
+  twitch: { name: string | null } | null;
+  expEnabled: boolean;
+  rules: ExpRule[];
+};
+
+export type BotChannel = { id: string; name: string };
+
+export type ExpMember = {
+  key: string;
+  name: string;
+  platform: OAuthProvider | null;
+  exp: number;
+  user: Author | null;
+};
+
+export type BotAdmin = Author & { allowed: boolean };
+
+export async function getCommunityBot(token: string, communityId: number): Promise<CommunityBot> {
+  const res = await send(token, `/communities/${communityId}/bot`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the bot."));
+  return res.json();
+}
+
+export async function getBotChannels(token: string, communityId: number): Promise<BotChannel[]> {
+  const res = await send(token, `/communities/${communityId}/bot/channels`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the Discord channels."));
+  return res.json();
+}
+
+export async function saveBotExp(
+  token: string,
+  communityId: number,
+  { enabled, rules }: { enabled: boolean; rules: ExpRule[] },
+): Promise<CommunityBot> {
+  const res = await send(token, `/communities/${communityId}/bot/exp`, "PUT", {
+    enabled,
+    rules: rules.map(({ platform, channelId, amount, waitMinutes, enabled }) => ({
+      platform,
+      channelId,
+      amount,
+      waitMinutes,
+      enabled,
+    })),
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
+  return res.json();
+}
+
+export async function getExpMembers(
+  token: string,
+  communityId: number,
+  page: number,
+): Promise<{ items: ExpMember[]; nextPage: number | null }> {
+  const res = await send(token, `/communities/${communityId}/bot/members?page=${page}`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the top members."));
+  return res.json();
+}
+
+export async function disconnectBot(
+  token: string,
+  communityId: number,
+  platform: OAuthProvider,
+): Promise<void> {
+  const res = await send(
+    token,
+    `/communities/${communityId}/bot/connections/${platform}`,
+    "DELETE",
+  );
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not disconnect. Please try again."));
+}
+
+export async function getBotAdmins(token: string, communityId: number): Promise<BotAdmin[]> {
+  const res = await send(token, `/communities/${communityId}/bot/access`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the admins."));
+  return res.json();
+}
+
+export async function setBotAccess(
+  token: string,
+  communityId: number,
+  userId: number,
+  allowed: boolean,
+): Promise<void> {
+  const res = await send(
+    token,
+    `/communities/${communityId}/bot/access/${userId}`,
+    allowed ? "PUT" : "DELETE",
+  );
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
 }
 
 export type FacebookChartsStatus = {

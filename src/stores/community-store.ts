@@ -83,7 +83,7 @@ export const useCommunityStore = create<CommunityState>()((set, get) => ({
   createCommunity: async (input) => {
     const community = await api.createCommunity(requireToken(), input);
     set((state) => ({
-      communities: [...state.communities, { ...community, role: "owner" }],
+      communities: [...state.communities, { ...community, role: "owner", canUseBot: true }],
       layout: [...state.layout, { type: "community", communityId: community.id }],
     }));
     return community;

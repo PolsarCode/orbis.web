@@ -424,6 +424,26 @@ export const pageTours = {
       description: "Each card shows what a community is about, who’s in it, and which friends are there. Join it right here.",
     },
   ],
+  bot: [
+    {
+      target: "bot-connections",
+      placement: "bottom",
+      title: "Add the bot",
+      description: "Connect one Discord server and one Twitch channel to your community.",
+    },
+    {
+      target: "bot-exp",
+      placement: "top",
+      title: "Reward chatting",
+      description: "Choose how much EXP a message earns, and set custom amounts for Discord channels.",
+    },
+    {
+      target: "bot-access",
+      placement: "top",
+      title: "Share access",
+      description: "By default, only you can see this page. Check the admins who can use it too.",
+    },
+  ],
   reports: [
     {
       target: "search",
