@@ -62,7 +62,9 @@ export default function PrivacyPage() {
           members of that community can see on their profile how many messages
           they sent each day. Members of a community with EXP on can also
           see a leaderboard of everyone’s EXP. Orbis members can turn both off
-          for themselves in their settings for the community.
+          for themselves in their settings for the community. If a community turns on Twitch
+          shoutouts, we also look up whether people who chat are Twitch affiliates or partners, and
+          store who got a shoutout and when, for about a week.
         </li>
       </ul>
 

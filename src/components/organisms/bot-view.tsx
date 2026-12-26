@@ -591,6 +591,7 @@ function CommunityBotSettings({ community, tab }: { community: Community; tab: B
                   communityId={community.id}
                   bot={bot}
                   onToggled={commandToggled}
+                  onSaved={setBot}
                 />
               )}
               {tab === "settings" && (

@@ -7,6 +7,7 @@ import { useCommunityStore } from "@/stores/community-store";
 import { BotConnectionButton, useBotConnection } from "./bot-connection";
 import { ConnectionSwitch } from "./connection-switch";
 import { OAuthConnectionRow } from "./oauth-buttons";
+import { TwitchModStatus } from "./twitch-mod-status";
 
 export function TwitchSettings({
   community,
@@ -45,6 +46,9 @@ export function TwitchSettings({
           onDisconnect={() => disconnect("twitch")}
         />
       </OAuthConnectionRow>
+      {bot.twitch?.name && (
+        <TwitchModStatus communityId={community.id} login={bot.twitch.name} />
+      )}
       {!login && (
         <p className="text-xs text-muted">
           This adds the Orbis bot to your chat. It counts how many messages each person sends, but

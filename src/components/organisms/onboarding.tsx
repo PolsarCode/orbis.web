@@ -441,7 +441,7 @@ export const pageTours = {
       target: "bot-commands-tab",
       placement: "bottom",
       title: "Pick your commands",
-      description: "Turn each bot command on or off for Twitch and Discord.",
+      description: "Turn each bot command on or off for Twitch and Discord. On Twitch, the bot can also shout out other streamers who chat.",
     },
     {
       target: "bot-settings-tab",

@@ -42,3 +42,4 @@ export * from "./reposted-by";
 export * from "./view-toggle";
 export * from "./dialog";
 export * from "./retry-alert";
+export * from "./message-editor";

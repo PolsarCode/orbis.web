@@ -1,9 +1,8 @@
 "use client";
 
-import { Input, Popconfirm, Tooltip } from "antd";
-import type { TextAreaRef } from "antd/es/input/TextArea";
+import { Popconfirm } from "antd";
 import { Send } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import * as Atom from "@atom";
 import * as Molecule from "@molecule";
 import {
@@ -56,13 +55,7 @@ function messageValues(): Record<string, string> {
   };
 }
 
-const variables = ["date", "dates", "week", "year"];
-
 const MENTION = /@(everyone|here)\b/;
-
-function fillMessage(message: string, values: Record<string, string>) {
-  return message.replace(/\{(\w+)\}/g, (match, name: string) => values[name.toLowerCase()] ?? match);
-}
 
 const requests = {
   load: getDiscordChartChannel,
@@ -87,8 +80,6 @@ export function DiscordChartSettings({
   const [draft, setDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
-  const textArea = useRef<TextAreaRef>(null);
-  const caret = useRef<[number, number] | null>(null);
   const readOnly = useReadOnly();
 
   if (!channel && !hasServer) return null;
@@ -117,18 +108,6 @@ export function DiscordChartSettings({
     }
   }
 
-  function insertVariable(token: string) {
-    const element = textArea.current?.resizableTextArea?.textArea;
-    const [start, end] = caret.current ?? [message.length, message.length];
-    const position = start + token.length;
-    editMessage((message.slice(0, start) + token + message.slice(end)).slice(0, MESSAGE_MAX));
-    caret.current = [position, position];
-    requestAnimationFrame(() => {
-      element?.focus();
-      element?.setSelectionRange(position, position);
-    });
-  }
-
   async function saveMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSendError(null);
@@ -153,50 +132,20 @@ export function DiscordChartSettings({
       />
       {channel && (
         <form onSubmit={saveMessage} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-2">
-            <span className="text-[13px] font-semibold">Message</span>
-            <Input.TextArea
-              ref={textArea}
-              name="message"
-              maxLength={MESSAGE_MAX}
-              showCount
-              autoSize={{ minRows: 2, maxRows: 6 }}
-              placeholder="Hey @everyone! The games chart for week {week} is here."
-              value={message}
-              disabled={lost}
-              onChange={(event) => editMessage(event.target.value)}
-              onSelect={(event) => {
-                const { selectionStart, selectionEnd } = event.currentTarget;
-                caret.current = [selectionStart, selectionEnd];
-              }}
-            />
-          </label>
-          <div className="flex flex-col gap-2 text-xs text-muted">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span>Insert:</span>
-              {variables.map((name) => (
-                <Tooltip key={name} title={values[name]}>
-                  <button
-                    type="button"
-                    disabled={lost}
-                    onClick={() => insertVariable(`{${name}}`)}
-                    className="focus-ring cursor-pointer rounded-full border border-divider bg-background px-2 py-0.5 font-mono text-foreground transition-colors hover:bg-rail-item disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {`{${name}}`}
-                  </button>
-                </Tooltip>
-              ))}
-            </div>
-            <p>
-              Variables are filled in when the chart is posted. @everyone and @here notify
-              everyone in the channel.
-            </p>
-          </div>
+          <Molecule.MessageEditor
+            value={message}
+            values={values}
+            maxLength={MESSAGE_MAX}
+            placeholder="Hey @everyone! The games chart for week {week} is here."
+            disabled={lost}
+            hint="Variables are filled in when the chart is posted. @everyone and @here notify everyone in the channel."
+            onChange={editMessage}
+          />
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold text-muted uppercase">Preview</span>
             <div className="flex flex-col gap-2 rounded-md border border-divider bg-background p-3 text-[13px] [overflow-wrap:anywhere]">
               {message.trim() && (
-                <p className="whitespace-pre-wrap">{fillMessage(message.trim(), values)}</p>
+                <p className="whitespace-pre-wrap">{Molecule.fillMessage(message.trim(), values)}</p>
               )}
               <p className="text-accent">Join the discussion</p>
             </div>

@@ -3084,15 +3084,29 @@ export type ExpRule = {
 export type BotCommand = {
   name: string;
   description: string;
-} & Record<OAuthProvider, boolean>;
+  twitch: boolean;
+  discord: boolean | null;
+};
+
+export type ShoutoutAudience = "everyone" | "affiliate" | "partner";
+
+export type Shoutout = {
+  message: string;
+  audience: ShoutoutAudience;
+  cooldownHours: number;
+  skip: string[];
+};
 
 export type CommunityBot = {
   discord: { name: string | null } | null;
   twitch: { name: string | null } | null;
   expEnabled: boolean;
   commands: BotCommand[];
+  shoutout: Shoutout;
   rules: ExpRule[];
 };
+
+export type TwitchModerator = { isModerator: boolean | null; botLogin: string | null };
 
 export type BotChannel = { id: string; name: string };
 
@@ -3135,6 +3149,27 @@ export async function saveBotExp(
       enabled,
     })),
   });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
+  return res.json();
+}
+
+export async function getTwitchModerator(
+  token: string,
+  communityId: number,
+): Promise<TwitchModerator> {
+  const res = await send(token, `/communities/${communityId}/bot/twitch/moderator`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not check that."));
+  return res.json();
+}
+
+export async function saveShoutout(
+  token: string,
+  communityId: number,
+  shoutout: Shoutout,
+): Promise<CommunityBot> {
+  const res = await send(token, `/communities/${communityId}/bot/shoutout`, "PUT", shoutout);
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
   return res.json();

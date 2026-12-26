@@ -7,6 +7,8 @@ import * as Molecule from "@molecule";
 import { toggleBotCommand, type CommunityBot, type OAuthProvider } from "@/lib/api";
 import { oauthLabels } from "@/lib/oauth";
 import { requireToken } from "@/stores/auth-store";
+import { ShoutoutDialog } from "./shoutout-dialog";
+import { TwitchModStatus } from "./twitch-mod-status";
 
 const platforms: OAuthProvider[] = ["twitch", "discord"];
 
@@ -14,13 +16,16 @@ export function CommandSettings({
   communityId,
   bot,
   onToggled,
+  onSaved,
 }: {
   communityId: number;
   bot: CommunityBot;
   onToggled: (name: string, platform: OAuthProvider, enabled: boolean) => void;
+  onSaved: (bot: CommunityBot) => void;
 }) {
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   if (!bot.discord && !bot.twitch) {
     return (
@@ -51,8 +56,11 @@ export function CommandSettings({
   return (
     <Molecule.SettingsSection
       title="Commands"
-      description="Choose which commands the bot answers. People type ! before the name on Twitch, and / on Discord."
+      description="Choose what the bot does in chat. People type ! before a command’s name, like !ping. On Discord, / works too."
     >
+      {bot.twitch?.name && (
+        <TwitchModStatus communityId={communityId} login={bot.twitch.name} onlyWhenMissing />
+      )}
       <table aria-label="Bot commands" className="w-full text-sm">
         <thead>
           <tr className="border-b border-divider text-left text-xs text-muted">
@@ -62,6 +70,9 @@ export function CommandSettings({
                 {oauthLabels[platform]}
               </th>
             ))}
+            <th className="w-16 py-2 sm:w-24">
+              <span className="sr-only">Edit</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-divider">
@@ -75,22 +86,43 @@ export function CommandSettings({
               </td>
               {platforms.map((platform) => (
                 <td key={platform} className="py-3 text-right">
-                  <Molecule.ReadOnlyGate action="change commands">
-                    <Switch
-                      aria-label={`${command.name} on ${oauthLabels[platform]}`}
-                      checked={bot[platform] !== null && command[platform]}
-                      disabled={!bot[platform]}
-                      loading={saving.has(`${command.name}:${platform}`)}
-                      onChange={(enabled) => toggle(command.name, platform, enabled)}
-                    />
-                  </Molecule.ReadOnlyGate>
+                  {command[platform] !== null && (
+                    <Molecule.ReadOnlyGate action="change commands">
+                      <Switch
+                        aria-label={`${command.name} on ${oauthLabels[platform]}`}
+                        checked={bot[platform] !== null && command[platform]}
+                        disabled={!bot[platform]}
+                        loading={saving.has(`${command.name}:${platform}`)}
+                        onChange={(enabled) => toggle(command.name, platform, enabled)}
+                      />
+                    </Molecule.ReadOnlyGate>
+                  )}
                 </td>
               ))}
+              <td className="py-3 text-right">
+                {command.name === "shoutout" && (
+                  <Atom.Button
+                    size="small"
+                    variant="secondary"
+                    aria-label="Edit shoutout"
+                    onClick={() => setEditing(true)}
+                  >
+                    Edit
+                  </Atom.Button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
       {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
+      <ShoutoutDialog
+        communityId={communityId}
+        bot={bot}
+        open={editing}
+        onClose={() => setEditing(false)}
+        onSaved={onSaved}
+      />
     </Molecule.SettingsSection>
   );
 }
