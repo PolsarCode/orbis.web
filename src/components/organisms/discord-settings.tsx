@@ -143,15 +143,15 @@ export function DiscordSettings({
   const note = hint();
 
   return (
-    <Molecule.SettingsSection
-      title="Discord"
-      description="Connect the community’s Discord server once, then choose what shows on Orbis and what Orbis posts to your channels."
-    >
-      {!connection && !loadError && <Atom.Loader />}
-      {loadError && <Molecule.RetryAlert onRetry={load}>{loadError}</Molecule.RetryAlert>}
-      {connection && (
-        <div className="flex flex-col divide-y divide-divider">
-          <div className="flex flex-col gap-4 pb-6 last:pb-0">
+    <>
+      <Molecule.SettingsSection
+        title="Discord"
+        description="Connect the community’s Discord server once, then choose what shows on Orbis and what Orbis posts to your channels."
+      >
+        {!connection && !loadError && <Atom.Loader />}
+        {loadError && <Molecule.RetryAlert onRetry={load}>{loadError}</Molecule.RetryAlert>}
+        {connection && (
+          <div className="flex flex-col gap-4">
             <OAuthConnectionRow provider="discord" title="Server" status={serverStatus(server)}>
               <BotConnectionButton
                 platform="discord"
@@ -194,6 +194,10 @@ export function DiscordSettings({
               </>
             )}
           </div>
+        )}
+      </Molecule.SettingsSection>
+      {connection && (
+        <>
           <DiscordChannelSettings
             key={`feed-${version}`}
             community={community}
@@ -206,8 +210,8 @@ export function DiscordSettings({
             channels={channels}
             hasServer={server !== null}
           />
-        </div>
+        </>
       )}
-    </Molecule.SettingsSection>
+    </>
   );
 }

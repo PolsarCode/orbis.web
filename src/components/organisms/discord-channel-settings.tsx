@@ -241,8 +241,8 @@ export function DiscordChannelSettings({
   if (!channel && !hasServer) return null;
 
   return (
-    <Molecule.SettingsPart
-      title="Feed"
+    <Molecule.SettingsSection
+      title="Discord feed"
       description="Send what’s new in this community to a channel in your Discord server. Each message shows the author’s name and picture, with a link to the post on Orbis."
     >
       <DiscordWebhookConnection
@@ -275,6 +275,6 @@ export function DiscordChannelSettings({
         </p>
       )}
       {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-    </Molecule.SettingsPart>
+    </Molecule.SettingsSection>
   );
 }

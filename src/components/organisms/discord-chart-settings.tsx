@@ -139,8 +139,8 @@ export function DiscordChartSettings({
   }
 
   return (
-    <Molecule.SettingsPart
-      title="Weekly charts"
+    <Molecule.SettingsSection
+      title="Discord weekly charts"
       description="Every Monday, post the week’s games chart to a channel in your Discord server, with your message and a link to its discussion on Orbis."
     >
       <DiscordWebhookConnection
@@ -240,6 +240,6 @@ export function DiscordChartSettings({
         </form>
       )}
       {(error ?? sendError) && <Atom.ErrorMessage>{error ?? sendError}</Atom.ErrorMessage>}
-    </Molecule.SettingsPart>
+    </Molecule.SettingsSection>
   );
 }
