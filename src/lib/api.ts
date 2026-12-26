@@ -85,6 +85,9 @@ export type Community = {
   discord?: DiscordStatus | null;
   links?: CommunityLinks;
   showLibraryUpdates?: boolean;
+  showChatActivity?: boolean;
+  hasChatActivity?: boolean;
+  hasLeaderboard?: boolean;
   banned?: boolean;
 };
 
@@ -1230,6 +1233,17 @@ export async function setShowLibraryUpdates(
   return res.json();
 }
 
+export async function setShowChatActivity(
+  token: string,
+  communityId: number,
+  show: boolean,
+): Promise<{ showChatActivity: boolean }> {
+  const res = await send(token, `/communities/${communityId}/chat-activity`, "PATCH", { show });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Couldn’t save that. Please try again."));
+  return res.json();
+}
+
 export async function setNickname(
   token: string,
   communityId: number,
@@ -2273,6 +2287,7 @@ export type PublicProfile = {
   suspension?: ProfileSuspension | null;
   twoFactorEnabled?: boolean | null;
   hasClips: boolean;
+  chatCommunities: ChatCommunity[];
   twitchLogin?: string | null;
   nextStream?: NextStream | null;
   createdAt: string;
@@ -3107,6 +3122,17 @@ export async function getExpMembers(
   return res.json();
 }
 
+export async function getExpLeaderboard(
+  token: string,
+  communityId: number,
+  page: number,
+): Promise<{ items: ExpMember[]; nextPage: number | null }> {
+  const res = await send(token, `/communities/${communityId}/leaderboard?page=${page}`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the leaderboard."));
+  return res.json();
+}
+
 export type ChatDay = { date: string; discord: number; twitch: number; members: number };
 
 export type ChatActivity = {
@@ -3126,6 +3152,32 @@ export async function getChatActivity(
   const res = await send(token, `/communities/${communityId}/bot/activity?${query}`);
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not load the analytics."));
+  return res.json();
+}
+
+export type ChatCommunity = {
+  id: number;
+  name: string;
+  iconUrl: string | null;
+  shown: boolean;
+};
+
+export type ChatYear = {
+  counting: OAuthProvider[];
+  connected: OAuthProvider[] | null;
+  days: Omit<ChatDay, "members">[];
+};
+
+export async function getChatYear(
+  token: string,
+  communityId: number,
+  userId: number,
+): Promise<ChatYear> {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const query = new URLSearchParams({ timeZone: timeZone ?? "UTC" });
+  const res = await send(token, `/communities/${communityId}/chat-activity/${userId}?${query}`);
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load this chat activity."));
   return res.json();
 }
 

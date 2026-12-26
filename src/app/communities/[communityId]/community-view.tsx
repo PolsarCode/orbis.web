@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard, Globe, Lock, MessagesSquare, Newspaper } from "lucide-react";
+import { Clapperboard, Globe, Lock, MessagesSquare, Newspaper, Trophy } from "lucide-react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import * as Atom from "@atom";
@@ -24,9 +24,10 @@ const tabs = [
   { value: "feed", label: "Posts", icon: <Newspaper size={16} /> },
   { value: "forum", label: "Forum", icon: <MessagesSquare size={16} /> },
   { value: "clips", label: "Clips", icon: <Clapperboard size={16} /> },
+  { value: "leaderboard", label: "Leaderboard", icon: <Trophy size={16} /> },
 ] as const;
 
-const pages = ["feed", "clips"] as const;
+const pages = ["feed", "clips", "leaderboard"] as const;
 
 type Tab = (typeof pages)[number] | "members" | "forum";
 
@@ -203,8 +204,9 @@ export function CommunityView({
             {tabs
               .filter(
                 ({ value }) =>
-                  value !== "clips" ||
-                  (community.twitchLogin && community.showTwitchClips !== false),
+                  (value !== "clips" ||
+                    (community.twitchLogin && community.showTwitchClips !== false)) &&
+                  (value !== "leaderboard" || (community.role && community.hasLeaderboard)),
               )
               .map(({ value, label, icon }) => (
                 <Atom.TabLink
@@ -260,6 +262,8 @@ export function CommunityView({
                   communityId={community.id}
                   name={community.name}
                 />
+              ) : tab === "leaderboard" && community.role && community.hasLeaderboard ? (
+                <Organism.ExpLeaderboard key={community.id} community={community} />
               ) : tab === "members" ? (
                 <Organism.MemberList
                   key={community.id}

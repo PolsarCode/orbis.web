@@ -25,7 +25,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import { OAuthConnectionRow } from "./oauth-buttons";
 
-function LinkedAvatarPrompt() {
+export function LinkedAvatarPrompt() {
   const { message } = App.useApp();
   const profile = useAuthStore((state) => state.profile);
   const [offer, setOffer] = useState<PendingAvatar | null>(readPendingAvatar);

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <Template.LegalTemplate title="Privacy policy" updated="December 25, 2026">
+    <Template.LegalTemplate title="Privacy policy" updated="December 26, 2026">
       <p>
         This policy explains what information Orbis collects when you use the
         service, how we use it, and the choices you have. We collect only what
@@ -57,7 +57,11 @@ export default function PrivacyPage() {
           account’s display name, the EXP it earned, and when a message last
           counted. We never store what the messages say. This includes people
           without an Orbis account. If they connect that Discord or Twitch
-          account to Orbis later, their past counts are linked to them.
+          account to Orbis later, their past counts are linked to them, and other
+          members of that community can see on their profile how many messages
+          they sent each day. Members of a community that turns on EXP can also
+          see a leaderboard of everyone’s EXP. Orbis members can turn both off
+          for themselves in their settings for the community.
         </li>
       </ul>
 

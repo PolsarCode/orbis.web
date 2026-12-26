@@ -177,4 +177,15 @@ export const tips: Tip[] = [
     title: "Post the weekly chart to Discord",
     body: "If you run a community, connect a Discord channel for the weekly chart under Connections in the community’s settings. Every Monday, the games chart is posted there with your message.",
   },
+  {
+    id: "profile-chat-activity",
+    title: "See your year in chat",
+    body: "If one of your communities uses the Orbis bot, the Activity tab on your profile shows how many messages you sent there each day on Discord and Twitch. Connect your accounts in Settings to fill it in.",
+    action: { label: "Open Connections", href: "/settings?tab=connections" },
+  },
+  {
+    id: "community-leaderboard",
+    title: "See who chats the most",
+    body: "Communities that turn on EXP have a Leaderboard tab that ranks everyone by the EXP they earned in its Discord and Twitch chat.",
+  },
 ];

@@ -16,7 +16,7 @@ import {
   saveDiscordServers,
   savePendingAvatar,
   savePendingSignup,
-  takeBotReturn,
+  takeOAuthReturn,
   takeOAuthNonce,
 } from "@/lib/oauth";
 import { useAuthStore } from "@/stores/auth-store";
@@ -29,7 +29,7 @@ function Callback() {
   const loginWithToken = useAuthStore((state) => state.loginWithToken);
   const signedIn = useAuthStore((state) => Boolean(state.token));
   const [error, setError] = useState<string | null>(null);
-  const [botReturn, setBotReturn] = useState<string | null>(null);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
   const [appLink, setAppLink] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -55,12 +55,12 @@ function Callback() {
       }
 
       const nonce = takeOAuthNonce();
-      const botPage = takeBotReturn();
-      setBotReturn(botPage);
+      const returnPage = takeOAuthReturn();
+      setReturnTo(returnPage);
       if (!isOAuthProvider(provider)) throw new Error("That login provider isn’t supported.");
       if (params.get("error") === "access_denied") {
-        if (botPage) {
-          router.replace(botPage);
+        if (returnPage) {
+          router.replace(returnPage);
           return;
         }
         throw new Error("Login was cancelled.");
@@ -79,8 +79,8 @@ function Callback() {
       } else if (result.signup) {
         savePendingSignup({ provider, ...result.signup });
         router.replace("/register/username");
-      } else if (result.communityId && botPage) {
-        router.replace(botPage);
+      } else if (result.communityId && returnPage) {
+        router.replace(returnPage);
       } else if (result.communityId) {
         if (result.servers) {
           saveDiscordServers({ communityId: result.communityId, ...result.servers });
@@ -88,7 +88,7 @@ function Callback() {
         router.replace(`/communities/${result.communityId}/settings?tab=connections`);
       } else {
         if (result.avatar) savePendingAvatar({ provider, ...result.avatar });
-        router.replace("/settings?tab=connections");
+        router.replace(returnPage ?? "/settings?tab=connections");
       }
     }
 
@@ -103,10 +103,10 @@ function Callback() {
         <Atom.Heading>Couldn’t continue with {label}</Atom.Heading>
         <Atom.ErrorMessage>{error}</Atom.ErrorMessage>
         <Link
-          href={botReturn ?? (signedIn ? "/settings?tab=connections" : "/login")}
+          href={returnTo ?? (signedIn ? "/settings?tab=connections" : "/login")}
           className="focus-ring rounded-sm text-sm text-accent hover:underline"
         >
-          {botReturn ? "Back to Bot" : signedIn ? "Back to settings" : "Back to log in"}
+          {returnTo ? "Go back" : signedIn ? "Back to settings" : "Back to log in"}
         </Link>
       </div>
     );

@@ -5,6 +5,8 @@ export * from "./application-settings";
 export * from "./auth-form";
 export * from "./bot-analytics";
 export * from "./bot-view";
+export * from "./chat-activity";
+export * from "./exp-leaderboard";
 export * from "./desktop-badge";
 export * from "./document-title";
 export * from "./invite-card-button";

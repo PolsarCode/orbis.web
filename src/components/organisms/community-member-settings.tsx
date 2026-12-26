@@ -8,6 +8,7 @@ import * as Molecule from "@molecule";
 import {
   getMembers,
   setNickname,
+  setShowChatActivity,
   setShowLibraryUpdates,
   type Community,
   type Member,
@@ -159,6 +160,48 @@ function LibraryUpdatesSettings({ community }: { community: Community }) {
   );
 }
 
+function ChatActivitySettings({ community }: { community: Community }) {
+  const { message } = App.useApp();
+  const [show, setShow] = useState(community.showChatActivity ?? true);
+  const [pending, setPending] = useState(false);
+
+  async function handleChange(next: boolean) {
+    const { token } = useAuthStore.getState();
+    if (!token) return;
+
+    setShow(next);
+    setPending(true);
+    try {
+      const saved = await setShowChatActivity(token, community.id, next);
+      setShow(saved.showChatActivity);
+    } catch (e) {
+      setShow(!next);
+      message.error(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Molecule.SettingsSection
+      title="Chat activity"
+      description={`Choose whether other members see how much you chat in ${community.name}’s Discord and Twitch.`}
+    >
+      <Molecule.SettingsRow
+        label="Show my chat activity"
+        description="When this is off, other members can’t see your graph for this community on your profile, and you’re left off its leaderboard. People who manage the bot can still see your EXP."
+      >
+        <Switch
+          aria-label={`Show my chat activity in ${community.name}`}
+          checked={show}
+          loading={pending}
+          onChange={handleChange}
+        />
+      </Molecule.SettingsRow>
+    </Molecule.SettingsSection>
+  );
+}
+
 export function CommunityMemberSettings({
   community,
   onSaved,
@@ -183,7 +226,12 @@ export function CommunityMemberSettings({
           key: "privacy",
           label: "Privacy",
           icon: <Lock size={16} aria-hidden />,
-          content: <LibraryUpdatesSettings community={community} />,
+          content: (
+            <>
+              <LibraryUpdatesSettings community={community} />
+              {(community.hasChatActivity || community.hasLeaderboard) && <ChatActivitySettings community={community} />}
+            </>
+          ),
         },
       ]}
     />

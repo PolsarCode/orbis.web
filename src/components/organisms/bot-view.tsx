@@ -19,7 +19,6 @@ import {
   type BotChannel,
   type Community,
   type CommunityBot,
-  type ExpMember,
   type ExpRule,
   type OAuthProvider,
 } from "@/lib/api";
@@ -31,6 +30,7 @@ import { useSignOutRedirect } from "@/lib/use-sign-out-redirect";
 import { requireToken, useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
 import { BotAnalytics } from "./bot-analytics";
+import { ExpMemberRows, useExpMembers } from "./exp-leaderboard";
 import { OAuthConnectionRow, OAuthIcon } from "./oauth-buttons";
 import { PageTour } from "./onboarding";
 import { PanelHeading, SidePanel } from "./side-panel";
@@ -628,82 +628,9 @@ function AccessSettings({ communityId }: { communityId: number }) {
   );
 }
 
-function MemberRows({ members }: { members: ExpMember[] }) {
-  return (
-    <ol className="flex flex-col gap-4">
-      {members.map(({ key, name, platform, exp, user }, index) => {
-        const label = user ? displayName(user) : name;
-        const content: ReactNode = (
-          <>
-            <span className="w-5 shrink-0 text-center font-display text-lg font-bold text-muted">
-              {index + 1}
-            </span>
-            <Atom.Avatar label={label} src={user?.avatarUrl} seed={user?.id ?? key} size="sm" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-semibold">{label}</span>
-              <span className="truncate text-xs text-muted">
-                {exp.toLocaleString()} EXP
-                {platform && ` · ${oauthLabels[platform]}`}
-              </span>
-            </span>
-          </>
-        );
-        return (
-          <li key={key} className="flex items-center gap-3">
-            {content}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function TopMembers({ communityId }: { communityId: number }) {
-  const [members, setMembers] = useState<ExpMember[] | null>(null);
-  const [nextPage, setNextPage] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-
-  const load = useCallback(
-    async (page: number) => {
-      setLoading(true);
-      setFailed(false);
-      try {
-        const loaded = await getExpMembers(requireToken(), communityId, page);
-        setMembers((current) =>
-          page === 1
-            ? loaded.items
-            : [
-                ...(current ?? []),
-                ...loaded.items.filter(({ key }) => !current?.some((member) => member.key === key)),
-              ],
-        );
-        setNextPage(loaded.nextPage);
-      } catch {
-        setFailed(true);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [communityId],
-  );
-
-  useEffect(() => {
-    let ignore = false;
-    getExpMembers(requireToken(), communityId, 1)
-      .then((loaded) => {
-        if (ignore) return;
-        setMembers(loaded.items);
-        setNextPage(loaded.nextPage);
-      })
-      .catch(() => {
-        if (!ignore) setFailed(true);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [communityId]);
+  const { members, nextPage, failed, loading, load } = useExpMembers(getExpMembers, communityId);
 
   return (
     <SidePanel label="Top members">
@@ -715,7 +642,7 @@ function TopMembers({ communityId }: { communityId: number }) {
       )}
       {!members && !failed && <Atom.Loader />}
       {members?.length === 0 && <p className="text-sm text-muted">Nobody has earned EXP yet.</p>}
-      {members && members.length > 0 && <MemberRows members={members.slice(0, TOP_MEMBERS)} />}
+      {members && members.length > 0 && <ExpMemberRows members={members.slice(0, TOP_MEMBERS)} />}
       {members && members.length > TOP_MEMBERS && (
         <Atom.Button variant="secondary" onClick={() => setOpen(true)}>
           See all
@@ -725,7 +652,7 @@ function TopMembers({ communityId }: { communityId: number }) {
         <div className="flex flex-col gap-6">
           <Molecule.ModalHeader eyebrow="EXP" title="Top members" />
           <div className="max-h-[60dvh] overflow-y-auto">
-            <MemberRows members={members ?? []} />
+            <ExpMemberRows members={members ?? []} />
           </div>
           {failed && <Atom.ErrorMessage>Couldn’t load more members.</Atom.ErrorMessage>}
           {nextPage && (

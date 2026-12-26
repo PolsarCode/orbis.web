@@ -17,7 +17,7 @@ type Series = {
   color: string;
 };
 
-const messageSeries: Series[] = [
+export const messageSeries: Series[] = [
   { key: "discord", label: oauthLabels.discord, color: "bg-[#2f6fd6] dark:bg-[#4a83e0]" },
   { key: "twitch", label: oauthLabels.twitch, color: "bg-[#b23b26] dark:bg-[#dd6247]" },
 ];
@@ -25,12 +25,13 @@ const memberSeries: Series[] = [
   { key: "members", label: "Active members", color: "bg-[#1f8a8a] dark:bg-[#3a9d9d]" },
 ];
 
-function dayLabel(date: string, weekday = false) {
+function dayLabel(date: string, weekday = false, year = false) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
     ...(weekday ? { weekday: "short" } : {}),
+    ...(year ? { year: "numeric" } : {}),
   });
 }
 
@@ -51,7 +52,17 @@ function StatTile({ label, value }: { label: string; value: number }) {
   );
 }
 
-function DayTable({ title, days, series }: { title: string; days: ChatDay[]; series: Series[] }) {
+export function DayTable({
+  title,
+  days,
+  series,
+  year,
+}: {
+  title: string;
+  days: Partial<ChatDay>[];
+  series: Series[];
+  year?: boolean;
+}) {
   return (
     <div className="max-h-[60dvh] overflow-y-auto">
       <table className="w-full text-sm tabular-nums">
@@ -69,10 +80,10 @@ function DayTable({ title, days, series }: { title: string; days: ChatDay[]; ser
         <tbody className="divide-y divide-divider">
           {days.toReversed().map((day) => (
             <tr key={day.date}>
-              <td className="py-2">{dayLabel(day.date, true)}</td>
+              <td className="py-2">{dayLabel(day.date!, true, year)}</td>
               {series.map(({ key }) => (
                 <td key={key} className="py-2 text-right">
-                  {day[key].toLocaleString()}
+                  {(day[key] ?? 0).toLocaleString()}
                 </td>
               ))}
             </tr>

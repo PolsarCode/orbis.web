@@ -4,6 +4,7 @@ import {
   Ban,
   Boxes,
   CalendarDays,
+  ChartNoAxesColumn,
   Clapperboard,
   Library,
   Lock,
@@ -52,6 +53,7 @@ import { useCommunityStore } from "@/stores/community-store";
 import { useFriendsStore } from "@/stores/friends-store";
 import { useLayoutStore } from "@/stores/layout-store";
 import { useMessagesStore } from "@/stores/messages-store";
+import { ChatActivityView } from "./chat-activity";
 import { MessageButton } from "./chat-dock";
 import { JoinAction, useJoin } from "./community-search";
 import { FriendAction } from "./member-list";
@@ -78,6 +80,7 @@ const tabs = [
   { value: "friends", label: "Friends", icon: <Users size={16} /> },
   { value: "communities", label: "Communities", icon: <Boxes size={16} /> },
   { value: "clips", label: "Clips", icon: <Clapperboard size={16} /> },
+  { value: "activity", label: "Activity", icon: <ChartNoAxesColumn size={16} /> },
 ] as const;
 
 type Tab = (typeof tabs)[number]["value"];
@@ -285,7 +288,11 @@ function ProfileTabs({ profile, tab }: { profile: Profile; tab: Tab }) {
       className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 sm:px-8"
     >
       {tabs
-        .filter(({ value }) => value !== "clips" || profile.hasClips)
+        .filter(
+          ({ value }) =>
+            (value !== "clips" || profile.hasClips) &&
+            (value !== "activity" || profile.chatCommunities.length > 0),
+        )
         .map(({ value, label, icon }) => (
           <Atom.TabLink
             key={value}
@@ -955,6 +962,8 @@ export function UserProfile({ username }: { username: string }) {
               username={profile.username}
               name={displayName(profile)}
             />
+          ) : tab === "activity" && me && profile.chatCommunities.length > 0 ? (
+            <ChatActivityView key={profile.username} profile={profile} isSelf={isSelf} />
           ) : (
             <Wall
               key={`${profile.username}:${Boolean(profile.muted)}`}

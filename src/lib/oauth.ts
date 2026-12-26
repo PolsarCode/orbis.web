@@ -10,7 +10,7 @@ const NONCE_KEY = "oauth-nonce";
 const SIGNUP_KEY = "oauth-signup";
 const AVATAR_KEY = "oauth-avatar";
 const SERVERS_KEY = "oauth-discord-servers";
-const BOT_KEY = "oauth-bot";
+const RETURN_KEY = "oauth-return";
 
 export type PendingSignup = {
   provider: OAuthProvider;
@@ -71,19 +71,20 @@ export async function startOAuth(
   communityId?: number,
   target?: OAuthTarget,
   client: "web" | "mobile" = "web",
+  returnTo = target === "bot" ? `/bot?community=${communityId}&tab=settings` : null,
 ) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   sessionStorage.setItem(NONCE_KEY, nonce);
   const url = await getOAuthUrl(provider, nonce, token, communityId, client, target);
-  if (target === "bot") sessionStorage.setItem(BOT_KEY, String(communityId));
-  else sessionStorage.removeItem(BOT_KEY);
+  if (returnTo) sessionStorage.setItem(RETURN_KEY, returnTo);
+  else sessionStorage.removeItem(RETURN_KEY);
   window.location.assign(url);
 }
 
-export function takeBotReturn() {
-  const communityId = sessionStorage.getItem(BOT_KEY);
-  sessionStorage.removeItem(BOT_KEY);
-  return communityId ? `/bot?community=${communityId}&tab=settings` : null;
+export function takeOAuthReturn() {
+  const page = sessionStorage.getItem(RETURN_KEY);
+  sessionStorage.removeItem(RETURN_KEY);
+  return page;
 }
 
 export function savePendingSignup(signup: PendingSignup) {
