@@ -54,28 +54,43 @@ function botHref(communityId: number, tab: BotTab) {
   return `/bot?community=${communityId}${tab === "analytics" ? "" : `&tab=${tab}`}`;
 }
 
-function BotTabs({ communityId, tab }: { communityId: number; tab: BotTab }) {
-  const [tabsRef, tabsFade] = useTabScroller<HTMLElement>(tab);
+function BotTabs({
+  communityId,
+  tab,
+  picker,
+}: {
+  communityId: number;
+  tab: BotTab;
+  picker: ReactNode;
+}) {
+  const [tabsRef, tabsFade] = useTabScroller<HTMLDivElement>(tab);
 
   return (
     <nav
-      ref={tabsRef}
-      style={tabsFade}
       aria-label="Bot sections"
-      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 sm:px-8"
+      className="flex shrink-0 items-end gap-6 border-b border-divider px-4 max-sm:flex-wrap max-sm:gap-y-0 sm:px-8"
     >
-      {botTabs.map(({ value, label, icon }) => (
-        <Atom.TabLink
-          key={value}
-          href={botHref(communityId, value)}
-          active={tab === value}
-          data-tour={`bot-${value}-tab`}
-          className="-mb-px"
-        >
-          {icon}
-          {label}
-        </Atom.TabLink>
-      ))}
+      <div
+        ref={tabsRef}
+        style={tabsFade}
+        className="-mb-px flex min-w-0 items-end gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+      >
+        {botTabs.map(({ value, label, icon }) => (
+          <Atom.TabLink
+            key={value}
+            href={botHref(communityId, value)}
+            active={tab === value}
+            data-tour={`bot-${value}-tab`}
+            className="whitespace-nowrap"
+          >
+            {icon}
+            {label}
+          </Atom.TabLink>
+        ))}
+      </div>
+      <div className="ml-auto flex shrink-0 items-center self-center max-sm:order-first max-sm:ml-0 max-sm:w-full max-sm:pt-3">
+        {picker}
+      </div>
     </nav>
   );
 }
@@ -105,7 +120,8 @@ function CommunityPicker({
   return (
     <Select
       aria-label="Community"
-      className="h-12 w-full sm:w-64"
+      size="small"
+      className="w-full sm:w-52"
       value={selected.id}
       onChange={onSelect}
       options={communities.map((community) => ({
@@ -116,14 +132,9 @@ function CommunityPicker({
               label={community.name}
               src={community.iconUrl}
               seed={community.id}
-              size="sm"
+              size="xs"
             />
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-sm font-semibold">{community.name}</span>
-              <span className="truncate text-xs text-muted">
-                {community.role === "owner" ? "You’re the owner" : "You’re an admin"}
-              </span>
-            </span>
+            <span className="truncate">{community.name}</span>
           </span>
         ),
       }))}
@@ -513,15 +524,7 @@ function TopMembers({ communityId }: { communityId: number }) {
   );
 }
 
-function CommunityBotSettings({
-  community,
-  tab,
-  picker,
-}: {
-  community: Community;
-  tab: BotTab;
-  picker: ReactNode;
-}) {
+function CommunityBotSettings({ community, tab }: { community: Community; tab: BotTab }) {
   const [bot, setBot] = useState<CommunityBot | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -554,13 +557,6 @@ function CommunityBotSettings({
     <div className="flex min-h-0 flex-1">
       <Template.PageColumn>
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Molecule.PageIntro
-              title="Bot"
-              description="Bring Orbis to your community’s Discord and Twitch."
-            />
-            {picker}
-          </div>
           {!bot && !error && <Atom.Loader />}
           {!bot && error && <Molecule.RetryAlert onRetry={load}>{error}</Molecule.RetryAlert>}
           {bot && (
@@ -636,10 +632,8 @@ export function BotView() {
       <Template.PageHeader>
         <Atom.Heading>Bot</Atom.Heading>
       </Template.PageHeader>
-      <BotTabs communityId={selected.id} tab={tab} />
-      <CommunityBotSettings
-        key={selected.id}
-        community={selected}
+      <BotTabs
+        communityId={selected.id}
         tab={tab}
         picker={
           <CommunityPicker
@@ -649,6 +643,7 @@ export function BotView() {
           />
         }
       />
+      <CommunityBotSettings key={selected.id} community={selected} tab={tab} />
     </>
   );
 }
