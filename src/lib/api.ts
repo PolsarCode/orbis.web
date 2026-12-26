@@ -3088,6 +3088,12 @@ export type BotCommand = {
   discord: boolean | null;
 };
 
+export type ListedCommand = {
+  name: string;
+  description: string;
+  modsOnly: boolean;
+} & Record<OAuthProvider, boolean>;
+
 export type ShoutoutAudience = "everyone" | "affiliate" | "partner";
 
 export type Shoutout = {
@@ -3151,6 +3157,16 @@ export async function saveBotExp(
   });
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
+  return res.json();
+}
+
+export async function getCommands(
+  token: string | null,
+  communityId: number,
+): Promise<ListedCommand[]> {
+  const res = await api(`/communities/${communityId}/commands`, { headers: authHeaders(token) });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the commands."));
   return res.json();
 }
 

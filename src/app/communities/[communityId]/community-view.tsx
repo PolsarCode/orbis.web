@@ -48,7 +48,8 @@ export function CommunityView({
   const { communityId } = useParams<{ communityId: string }>();
   const router = useRouter();
   const [loaded, setLoaded] = useState<LoadedCommunity | null>(null);
-  const requested = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const requested = params.get("tab");
   const tab: Tab = members
     ? "members"
     : forum
@@ -188,7 +189,15 @@ export function CommunityView({
             onImage={canManage(community) ? handleImage : undefined}
             onVerified={handleVerified}
           />
-          {!joinPrompt && <Organism.PageTour name="community" />}
+          {!forum && !members && (
+            <Organism.CommandListDialog
+              key={`commands-${community.id}`}
+              community={community}
+              open={params.has("commands")}
+              onClose={() => router.replace(tabHref(community.id, tab), { scroll: false })}
+            />
+          )}
+          {!joinPrompt && !params.has("commands") && <Organism.PageTour name="community" />}
           {!forum && (
             <Organism.LinkedDiscussion
               key={`linked-${community.id}`}

@@ -184,6 +184,12 @@ export const tips: Tip[] = [
     action: { label: "Open Connections", href: "/settings?tab=connections" },
   },
   {
+    id: "chat-commands",
+    title: "Share your profile in chat",
+    body: "In communities with the Orbis bot, type !profile in Discord or Twitch chat to share your Orbis profile, or !commands to see everything the bot can do. Connect your accounts in Settings first.",
+    action: { label: "Open Connections", href: "/settings?tab=connections" },
+  },
+  {
     id: "community-leaderboard",
     title: "See who chats the most",
     body: "Communities with EXP on have a Leaderboard tab that ranks everyone by the EXP they earned in its Discord and Twitch chat.",
