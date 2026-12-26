@@ -3081,10 +3081,16 @@ export type ExpRule = {
   enabled: boolean;
 };
 
+export type BotCommand = {
+  name: string;
+  description: string;
+} & Record<OAuthProvider, boolean>;
+
 export type CommunityBot = {
   discord: { name: string | null } | null;
   twitch: { name: string | null } | null;
   expEnabled: boolean;
+  commands: BotCommand[];
   rules: ExpRule[];
 };
 
@@ -3132,6 +3138,20 @@ export async function saveBotExp(
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
   return res.json();
+}
+
+export async function toggleBotCommand(
+  token: string,
+  communityId: number,
+  name: string,
+  platform: OAuthProvider,
+  enabled: boolean,
+): Promise<void> {
+  const res = await send(token, `/communities/${communityId}/bot/commands/${name}/${platform}`, "PUT", {
+    enabled,
+  });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not save that."));
 }
 
 export async function getExpMembers(

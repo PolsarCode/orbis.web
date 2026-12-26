@@ -26,6 +26,7 @@ import { useSignOutRedirect } from "@/lib/use-sign-out-redirect";
 import { requireToken, useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
 import { BotAnalytics } from "./bot-analytics";
+import { CommandSettings } from "./command-settings";
 import { DiscordSettings } from "./discord-settings";
 import { ExpMemberRows, useExpMembers } from "./exp-leaderboard";
 import { OAuthIcon } from "./oauth-buttons";
@@ -529,6 +530,18 @@ function CommunityBotSettings({ community, tab }: { community: Community; tab: B
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  function commandToggled(name: string, platform: OAuthProvider, enabled: boolean) {
+    setBot(
+      (current) =>
+        current && {
+          ...current,
+          commands: current.commands.map((command) =>
+            command.name === name ? { ...command, [platform]: enabled } : command,
+          ),
+        },
+    );
+  }
+
   const load = useCallback(async () => {
     try {
       setBot(await getCommunityBot(requireToken(), community.id));
@@ -575,6 +588,11 @@ function CommunityBotSettings({ community, tab }: { community: Community; tab: B
               {tab === "settings" && (
                 <>
                   <ConnectionSettings community={community} bot={bot} onChanged={load} />
+                  <CommandSettings
+                    communityId={community.id}
+                    bot={bot}
+                    onToggled={commandToggled}
+                  />
                   {community.role === "owner" && (
                     <p className="text-sm text-muted">
                       Choose which admins can use this page in{" "}
