@@ -50,8 +50,9 @@ export default function PrivacyPage() {
           and working.
         </li>
         <li>
-          <strong>Chat activity:</strong> when a community connects the Orbis
-          bot, we count messages sent in its Discord server and Twitch chat. We
+          <strong>Chat activity:</strong> when a community connects its
+          Discord server, or connects its Twitch channel on the Bot page, the
+          Orbis bot joins and we count messages sent in its Discord server and Twitch chat. We
           store the Discord or Twitch account ID and how many messages it sent
           each hour. If the community turns on EXP, we also store the
           account’s display name, the EXP it earned, and when a message last

@@ -13,7 +13,6 @@ import {
   isMobileOAuthState,
   isOAuthProvider,
   oauthLabels,
-  saveDiscordServers,
   savePendingAvatar,
   savePendingSignup,
   takeOAuthReturn,
@@ -82,10 +81,7 @@ function Callback() {
       } else if (result.communityId && returnPage) {
         router.replace(returnPage);
       } else if (result.communityId) {
-        if (result.servers) {
-          saveDiscordServers({ communityId: result.communityId, ...result.servers });
-        }
-        router.replace(`/communities/${result.communityId}/settings?tab=connections`);
+        router.replace(`/bot?community=${result.communityId}&tab=settings`);
       } else {
         if (result.avatar) savePendingAvatar({ provider, ...result.avatar });
         router.replace(returnPage ?? "/settings?tab=connections");

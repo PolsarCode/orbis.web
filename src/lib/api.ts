@@ -81,7 +81,6 @@ export type Community = {
   nextStream?: NextStream | null;
   discordGuildName?: string | null;
   showDiscordOnline?: boolean;
-  showDiscordInvite?: boolean;
   discord?: DiscordStatus | null;
   links?: CommunityLinks;
   showLibraryUpdates?: boolean;
@@ -443,8 +442,7 @@ export type NextStream = {
 export type CommunityConnectionSetting =
   | "showTwitchLive"
   | "showTwitchClips"
-  | "showDiscordOnline"
-  | "showDiscordInvite";
+  | "showDiscordOnline";
 
 export type Activity = {
   type: "activity";
@@ -2798,8 +2796,6 @@ export async function getPublicCommunities(): Promise<PublicCommunity[]> {
 
 export type OAuthProvider = "discord" | "twitch";
 
-export type OAuthTarget = "channel" | "charts" | "bot";
-
 export type OAuthConnection = {
   provider: OAuthProvider;
   username: string;
@@ -2812,9 +2808,15 @@ export type OAuthConnections = { hasPassword: boolean; connections: OAuthConnect
 
 export type DiscordStatus = { online: number | null; inviteUrl: string | null };
 
-export type DiscordServer = { id: string; name: string; iconUrl: string | null };
-
-export type UnfinishedDiscord = { id: number; name: string; discordGuildName: string | null };
+export type DiscordConnection = {
+  server:
+    | ({
+        name: string | null;
+        needsPermissions: boolean;
+        inviteChannelId: string | null;
+      } & DiscordStatus)
+    | null;
+};
 
 export type OAuthResult = {
   access_token?: string;
@@ -2823,7 +2825,6 @@ export type OAuthResult = {
   communityId?: number;
   signup?: { token: string; username: string; avatarUrl: string | null };
   avatar?: { url: string; token: string };
-  servers?: { token: string; options: DiscordServer[] };
 };
 
 export async function getOAuthProviders(): Promise<OAuthProvider[]> {
@@ -2839,12 +2840,10 @@ export async function getOAuthUrl(
   token?: string,
   communityId?: number,
   client: "web" | "mobile" = "web",
-  target?: OAuthTarget,
 ): Promise<string> {
   const params = new URLSearchParams({ nonce });
   if (client !== "web") params.set("client", client);
   if (communityId !== undefined) params.set("communityId", String(communityId));
-  if (target) params.set("target", target);
   const path = communityId !== undefined ? "community-url" : token ? "link-url" : "url";
   const res = await api(
     `/auth/oauth/${provider}/${path}?${params}`,
@@ -2947,28 +2946,33 @@ export function getUserClips(token: string | null, username: string, cursor?: st
   return clipPage(`/users/${encodeURIComponent(username)}/clips`, token, cursor);
 }
 
-export async function connectDiscordServer(
+export async function getDiscordConnection(
   token: string,
-  servers: string,
-  serverId: string,
-): Promise<{ communityId: number; name: string } & DiscordStatus> {
-  const res = await send(token, "/auth/oauth/community-server", "POST", { token: servers, serverId });
+  communityId: number,
+): Promise<DiscordConnection> {
+  const res = await send(token, `/communities/${communityId}/bot/discord`);
 
-  if (!res.ok) throw new Error(await errorMessage(res, "Could not connect that server."));
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not load the Discord connection."));
   return res.json();
 }
 
-export async function getUnfinishedDiscord(token: string): Promise<UnfinishedDiscord[]> {
-  const res = await send(token, "/communities/discord-setup");
+export async function setDiscordInvite(
+  token: string,
+  communityId: number,
+  channelId: string,
+): Promise<{ inviteUrl: string; inviteChannelId: string }> {
+  const res = await send(token, `/communities/${communityId}/bot/discord/invite`, "PUT", {
+    channelId,
+  });
 
-  if (!res.ok) throw new Error("Could not check your Discord connections.");
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not create an invite."));
   return res.json();
 }
 
-export async function disconnectCommunityDiscord(token: string, communityId: number): Promise<void> {
-  const res = await send(token, `/communities/${communityId}/discord`, "DELETE");
+export async function removeDiscordInvite(token: string, communityId: number): Promise<void> {
+  const res = await send(token, `/communities/${communityId}/bot/discord/invite`, "DELETE");
 
-  if (!res.ok) throw new Error(await errorMessage(res, "Could not disconnect Discord."));
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not remove the Join button."));
 }
 
 export type DiscordChannel = {
@@ -2993,6 +2997,17 @@ export async function getDiscordChannel(
   const res = await send(token, `/communities/${communityId}/discord-channel`);
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not load the Discord channel."));
+  return (await res.json()).channel;
+}
+
+export async function pickDiscordChannel(
+  token: string,
+  communityId: number,
+  channelId: string,
+): Promise<DiscordChannel | null> {
+  const res = await send(token, `/communities/${communityId}/discord-channel`, "PUT", { channelId });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not use that channel."));
   return (await res.json()).channel;
 }
 
@@ -3035,6 +3050,17 @@ export async function getDiscordChartChannel(
   const res = await send(token, `/communities/${communityId}/discord-charts`);
 
   if (!res.ok) throw new Error(await errorMessage(res, "Could not load the Discord channel."));
+  return (await res.json()).channel;
+}
+
+export async function pickDiscordChartChannel(
+  token: string,
+  communityId: number,
+  channelId: string,
+): Promise<DiscordChartChannel | null> {
+  const res = await send(token, `/communities/${communityId}/discord-charts`, "PUT", { channelId });
+
+  if (!res.ok) throw new Error(await errorMessage(res, "Could not use that channel."));
   return (await res.json()).channel;
 }
 

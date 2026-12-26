@@ -12,7 +12,6 @@ import type { ChangelogDay } from "@/lib/changelog";
 import { useCommunityStore } from "@/stores/community-store";
 import { ChangelogBanner, useChangelogShown } from "./changelog-banner";
 import { DestinationPicker, type Destination } from "./destination-picker";
-import { DiscordSetupReminder, useUnfinishedDiscord } from "./discord-setup";
 import { PostComposer } from "./post-composer";
 import { PostList } from "./post-list";
 import { OnboardingChecklist, OnboardingTour } from "./onboarding";
@@ -29,10 +28,6 @@ export function HomeFeed({ latestChangelog }: { latestChangelog: ChangelogDay | 
   const checklistHidden = useOnboardingStore(
     (state) => state.onboarding?.checklistDismissed === true,
   );
-  const [unfinishedDiscord] = useUnfinishedDiscord();
-  const reminder = unfinishedDiscord ? (
-    <DiscordSetupReminder community={unfinishedDiscord} />
-  ) : null;
 
   async function handlePost(content: string, linkUrl?: string, spoiler?: string | null) {
     const { token } = useAuthStore.getState();
@@ -47,10 +42,9 @@ export function HomeFeed({ latestChangelog }: { latestChangelog: ChangelogDay | 
 
   return (
     <div className="flex flex-col gap-3">
-      {reminder ?? <OnboardingChecklist />}
+      <OnboardingChecklist />
       <OnboardingTour />
-      {!reminder &&
-        checklistHidden &&
+      {checklistHidden &&
         (latestChangelog && changelogShown ? (
           <ChangelogBanner day={latestChangelog} />
         ) : (

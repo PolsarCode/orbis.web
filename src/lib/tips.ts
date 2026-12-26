@@ -114,17 +114,17 @@ export const tips: Tip[] = [
   {
     id: "community-discord",
     title: "Show your community’s Discord server",
-    body: "If you run a community, connect its Discord server in the community’s settings to show how many people are online there, with a button to join.",
+    body: "If you run a community, connect its Discord server once on the Bot page, under Settings. Show how many people are online, add a Join button, and pick the channels Orbis posts to.",
   },
   {
     id: "community-discord-channel",
     title: "Send your community’s posts to Discord",
-    body: "If you run a public community, connect a Discord channel in the community’s settings, under Connections. New posts and library updates show up there with a link back to Orbis.",
+    body: "If you run a public community, connect Discord on the Bot page, under Settings, then pick a feed channel. New posts and library updates show up there with a link back to Orbis.",
   },
   {
     id: "community-links",
     title: "Link your community’s other places",
-    body: "If you run a community, add its X, YouTube, Kick, and other links under Connections in the community’s settings. They show as icons on the cover photo.",
+    body: "If you run a community, add its X, YouTube, Kick, and other links under Links in the community’s settings. They show as icons on the cover photo.",
   },
   {
     id: "library-dock",
@@ -175,7 +175,7 @@ export const tips: Tip[] = [
   {
     id: "community-discord-charts",
     title: "Post the weekly chart to Discord",
-    body: "If you run a community, connect a Discord channel for the weekly chart under Connections in the community’s settings. Every Monday, the games chart is posted there with your message.",
+    body: "If you run a community, connect Discord on the Bot page, under Settings, then pick a channel for the weekly chart. Every Monday, the games chart is posted there with your message.",
   },
   {
     id: "profile-chat-activity",

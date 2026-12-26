@@ -8,16 +8,15 @@ import * as Molecule from "@molecule";
 import {
   disconnectDiscordChannel,
   getDiscordChannel,
-  getOAuthProviders,
+  pickDiscordChannel,
   updateDiscordChannel,
+  type BotChannel,
   type Community,
   type DiscordChannelSettings as Settings,
-  type OAuthTarget,
 } from "@/lib/api";
-import { startOAuth } from "@/lib/oauth";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
-import { OAuthConnectionRow } from "./oauth-buttons";
+import { DiscordChannelField } from "./discord-channel-field";
 
 type WebhookChannel = {
   guildId: string;
@@ -28,6 +27,7 @@ type WebhookChannel = {
 
 type WebhookRequests<T, S> = {
   load: (token: string, communityId: number) => Promise<T | null>;
+  pick: (token: string, communityId: number, channelId: string) => Promise<T | null>;
   update: (token: string, communityId: number, settings: S) => Promise<T | null>;
   disconnect: (token: string, communityId: number) => Promise<void>;
 };
@@ -36,11 +36,9 @@ export type SendOption<K extends string> = { key: K; label: string; description?
 
 export function useDiscordWebhook<T extends WebhookChannel, S>(
   communityId: number,
-  target: OAuthTarget,
   requests: WebhookRequests<T, S>,
 ) {
   const [channel, setChannel] = useState<T | null | undefined>(undefined);
-  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,20 +53,18 @@ export function useDiscordWebhook<T extends WebhookChannel, S>(
         setChannel(null);
         setError(e.message);
       });
-    getOAuthProviders()
-      .then((providers) => setEnabled(providers.includes("discord")))
-      .catch(() => setEnabled(false));
   }, [communityId, requests]);
 
-  async function connect() {
+  async function pick(channelId: string) {
     const { token } = useAuthStore.getState();
     if (!token) return;
     setPending(true);
     setError(null);
     try {
-      await startOAuth("discord", token, communityId, target);
+      setChannel(await requests.pick(token, communityId, channelId));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
       setPending(false);
     }
   }
@@ -104,66 +100,54 @@ export function useDiscordWebhook<T extends WebhookChannel, S>(
     }
   }
 
-  return { channel, enabled, pending, saving, error, connect, disconnect, save };
-}
-
-export function webhookStatus(channel: WebhookChannel | null | undefined) {
-  if (channel === undefined) return "Checking…";
-  if (!channel) return "Not connected";
-  if (channel.lostAt) return "Disconnected in Discord";
-  return `Posting to a channel in ${channel.guildName ?? "your Discord server"}`;
+  return { channel, pending, saving, error, pick, disconnect, save };
 }
 
 export function DiscordWebhookConnection({
   title,
-  status,
   channel,
-  enabled,
+  channels,
   pending,
   paused = false,
-  onConnect,
+  pausedStatus,
+  onPick,
   onDisconnect,
 }: {
   title: string;
-  status: string;
   channel: WebhookChannel | null | undefined;
-  enabled: boolean | null;
+  channels: BotChannel[] | null;
   pending: boolean;
   paused?: boolean;
-  onConnect: () => void;
+  pausedStatus?: string;
+  onPick: (channelId: string) => void;
   onDisconnect: () => void;
 }) {
   const lost = Boolean(channel?.lostAt);
+  const name = channels?.find(({ id }) => id === channel?.channelId)?.name;
+
+  function status() {
+    if (channel === undefined) return "Checking…";
+    if (paused && pausedStatus) return pausedStatus;
+    if (!channel) return "Off";
+    if (channel.lostAt) return "Disconnected in Discord";
+    return name
+      ? `Posting to #${name}`
+      : `Posting to a channel in ${channel.guildName ?? "your Discord server"}`;
+  }
 
   return (
     <>
-      <OAuthConnectionRow provider="discord" title={title} status={status} dimmed={paused}>
-        {channel ? (
-          <div className="flex shrink-0 gap-2">
-            {lost && (
-              <Molecule.ReadOnlyGate action="connect a channel">
-                <Atom.Button size="small" loading={pending} disabled={paused} onClick={onConnect}>
-                  Connect again
-                </Atom.Button>
-              </Molecule.ReadOnlyGate>
-            )}
-            <Atom.Button size="small" variant="secondary" loading={pending} onClick={onDisconnect}>
-              Disconnect
-            </Atom.Button>
-          </div>
-        ) : (
-          <Molecule.ReadOnlyGate action="connect a channel">
-            <Atom.Button
-              size="small"
-              loading={pending}
-              disabled={enabled !== true || channel === undefined || paused}
-              onClick={onConnect}
-            >
-              Connect a channel
-            </Atom.Button>
-          </Molecule.ReadOnlyGate>
-        )}
-      </OAuthConnectionRow>
+      <DiscordChannelField
+        label={title}
+        status={status()}
+        channels={channels}
+        value={lost ? null : (channel?.channelId ?? null)}
+        on={Boolean(channel)}
+        pending={pending}
+        disabled={paused || channel === undefined}
+        onPick={onPick}
+        onRemove={onDisconnect}
+      />
       {channel && !lost && !paused && (
         <a
           href={`https://discord.com/channels/${channel.guildId}/${channel.channelId}`}
@@ -177,8 +161,8 @@ export function DiscordWebhookConnection({
       )}
       {lost && !paused && (
         <p className="text-xs text-muted">
-          The Orbis webhook was removed from that channel in Discord, so nothing is being sent.
-          Connect a channel again to keep posting there.
+          The Orbis webhook was removed from that channel in Discord, so nothing is being sent. Pick
+          a channel again to keep posting.
         </p>
       )}
     </>
@@ -231,26 +215,30 @@ const sendOptions: SendOption<keyof Settings>[] = [
 
 const requests = {
   load: getDiscordChannel,
+  pick: pickDiscordChannel,
   update: updateDiscordChannel,
   disconnect: disconnectDiscordChannel,
 };
 
-export function DiscordChannelSettings({ community }: { community: Community }) {
-  const { channel, enabled, pending, saving, error, connect, disconnect, save } =
-    useDiscordWebhook(community.id, "channel", requests);
+export function DiscordChannelSettings({
+  community,
+  channels,
+  hasServer,
+}: {
+  community: Community;
+  channels: BotChannel[] | null;
+  hasServer: boolean;
+}) {
+  const { channel, pending, saving, error, pick, disconnect, save } = useDiscordWebhook(
+    community.id,
+    requests,
+  );
   const isPublic = useCommunityStore(
     (state) =>
       state.communities.find(({ id }) => id === community.id)?.isPublic ?? community.isPublic,
   );
 
-  if (!channel && enabled === false) return null;
-
-  const status =
-    channel !== undefined && !isPublic
-      ? channel
-        ? "Paused while the community is private"
-        : "Only for public communities"
-      : webhookStatus(channel);
+  if (!channel && !hasServer) return null;
 
   return (
     <Molecule.SettingsPart
@@ -259,12 +247,14 @@ export function DiscordChannelSettings({ community }: { community: Community }) 
     >
       <DiscordWebhookConnection
         title="Feed channel"
-        status={status}
         channel={channel}
-        enabled={enabled}
+        channels={channels}
         pending={pending}
         paused={!isPublic}
-        onConnect={connect}
+        pausedStatus={
+          channel ? "Paused while the community is private" : "Only for public communities"
+        }
+        onPick={pick}
         onDisconnect={disconnect}
       />
       {channel && (
@@ -280,7 +270,7 @@ export function DiscordChannelSettings({ community }: { community: Community }) 
       {!isPublic && (
         <p className="text-xs text-muted">
           {channel
-            ? "Nothing is sent while the community is private. Make it public under General to start again, or disconnect the channel."
+            ? "Nothing is sent while the community is private. Make it public under General to start again, or turn it off."
             : "Discord channels are only for public communities. To use one, make the community public under General."}
         </p>
       )}

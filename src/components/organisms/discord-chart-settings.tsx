@@ -9,8 +9,10 @@ import * as Molecule from "@molecule";
 import {
   disconnectDiscordChartChannel,
   getDiscordChartChannel,
+  pickDiscordChartChannel,
   sendDiscordCharts,
   updateDiscordChartChannel,
+  type BotChannel,
   type Community,
   type DiscordChartChannel,
 } from "@/lib/api";
@@ -21,7 +23,6 @@ import {
   DiscordSendSwitches,
   DiscordWebhookConnection,
   useDiscordWebhook,
-  webhookStatus,
   type SendOption,
 } from "./discord-channel-settings";
 
@@ -87,13 +88,24 @@ function fillMessage(message: string, values: Record<string, string>) {
 
 const requests = {
   load: getDiscordChartChannel,
+  pick: pickDiscordChartChannel,
   update: updateDiscordChartChannel,
   disconnect: disconnectDiscordChartChannel,
 };
 
-export function DiscordChartSettings({ community }: { community: Community }) {
-  const { channel, enabled, pending, saving, error, connect, disconnect, save } =
-    useDiscordWebhook(community.id, "charts", requests);
+export function DiscordChartSettings({
+  community,
+  channels,
+  hasServer,
+}: {
+  community: Community;
+  channels: BotChannel[] | null;
+  hasServer: boolean;
+}) {
+  const { channel, pending, saving, error, pick, disconnect, save } = useDiscordWebhook(
+    community.id,
+    requests,
+  );
   const [draft, setDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -101,7 +113,7 @@ export function DiscordChartSettings({ community }: { community: Community }) {
   const caret = useRef<[number, number] | null>(null);
   const readOnly = useReadOnly();
 
-  if (!channel && enabled === false) return null;
+  if (!channel && !hasServer) return null;
 
   const lost = Boolean(channel?.lostAt);
   const values = channel ? messageValues(channel) : {};
@@ -156,11 +168,10 @@ export function DiscordChartSettings({ community }: { community: Community }) {
     >
       <DiscordWebhookConnection
         title="Charts channel"
-        status={webhookStatus(channel)}
         channel={channel}
-        enabled={enabled}
+        channels={channels}
         pending={pending}
-        onConnect={connect}
+        onPick={pick}
         onDisconnect={disconnect}
       />
       {channel && (

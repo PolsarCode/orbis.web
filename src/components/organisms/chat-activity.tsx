@@ -203,14 +203,7 @@ function ConnectAccounts({
     setPending(provider);
     setError(null);
     try {
-      await startOAuth(
-        provider,
-        requireToken(),
-        undefined,
-        undefined,
-        "web",
-        returnTo,
-      );
+      await startOAuth(provider, requireToken(), undefined, "web", returnTo);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong.");
       setPending(null);

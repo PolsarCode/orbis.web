@@ -127,7 +127,6 @@ export const useCommunityStore = create<CommunityState>()((set, get) => ({
         showTwitchLive: updated.showTwitchLive,
         showTwitchClips: updated.showTwitchClips,
         showDiscordOnline: updated.showDiscordOnline,
-        showDiscordInvite: updated.showDiscordInvite,
       }),
     );
     return updated;

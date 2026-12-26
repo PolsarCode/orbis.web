@@ -26,7 +26,7 @@ function DiscordCorner({ community }: { community: Community }) {
   const name = community.discordGuildName;
   const discord = community.discord;
   const online = community.showDiscordOnline === false ? null : (discord?.online ?? null);
-  const inviteUrl = community.showDiscordInvite === false ? null : (discord?.inviteUrl ?? null);
+  const inviteUrl = discord?.inviteUrl ?? null;
   if (!name || (online === null && !inviteUrl)) return null;
 
   const className =

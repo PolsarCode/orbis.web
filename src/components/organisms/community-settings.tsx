@@ -7,39 +7,23 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as Atom from "@atom";
 import * as Molecule from "@molecule";
 import {
-  connectDiscordServer,
-  disconnectCommunityDiscord,
-  disconnectCommunityTwitch,
-  getCommunity,
   getInvites,
   getMembers,
-  getOAuthProviders,
   revokeInvite,
   setCommunityAdmin,
   type Community,
-  type CommunityConnectionSetting,
   type CommunityLinks,
-  type DiscordStatus,
   type Invite,
   type Member,
 } from "@/lib/api";
 import { displayName } from "@/lib/display-name";
 import { inviteExpiry, inviteUses } from "@/lib/invites";
-import {
-  clearDiscordServers,
-  readDiscordServers,
-  startOAuth,
-  type PendingServers,
-} from "@/lib/oauth";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
 import { cleanLinks, CommunityLinkFields, linkPlatforms } from "./community-links";
-import { DiscordChannelSettings } from "./discord-channel-settings";
-import { DiscordChartSettings } from "./discord-chart-settings";
-import { DISCORD_CHECK_MS, DiscordWidgetSteps } from "./discord-setup";
+import { BotAccessSettings } from "./bot-access-settings";
 import { CommunityBanSettings } from "./community-ban-settings";
 import { ForumCategorySettings } from "./forum-category-settings";
-import { OAuthConnectionRow } from "./oauth-buttons";
 import { SettingsTabs } from "./settings-tabs";
 
 function GeneralSettings({ community }: { community: Community }) {
@@ -137,6 +121,9 @@ function GeneralSettings({ community }: { community: Community }) {
 
 function LinksSettings({ community }: { community: Community }) {
   const updateCommunity = useCommunityStore((state) => state.updateCommunity);
+  const canUseBot = useCommunityStore((state) =>
+    state.communities.some(({ id, canUseBot }) => id === community.id && canUseBot),
+  );
   const [saved, setSaved] = useState<CommunityLinks>(community.links ?? {});
   const [values, setValues] = useState<CommunityLinks>(community.links ?? {});
   const [error, setError] = useState<string | null>(null);
@@ -185,11 +172,24 @@ function LinksSettings({ community }: { community: Community }) {
           {message && <span className="text-xs text-muted">{message}</span>}
         </div>
       </form>
+      {canUseBot && (
+        <p className="text-xs text-muted">
+          Discord and Twitch are on the{" "}
+          <Atom.TextLink href={`/bot?community=${community.id}&tab=settings`}>Bot page</Atom.TextLink>
+          .
+        </p>
+      )}
     </Molecule.SettingsSection>
   );
 }
 
-function AdminSettings({ community }: { community: Community }) {
+function AdminSettings({
+  community,
+  onChanged,
+}: {
+  community: Community;
+  onChanged: () => void;
+}) {
   const isOwner = community.role === "owner";
   const [members, setMembers] = useState<Member[] | null>(null);
   const [updating, setUpdating] = useState<number | null>(null);
@@ -212,6 +212,7 @@ function AdminSettings({ community }: { community: Community }) {
       setMembers(
         await setCommunityAdmin(token, community.id, member.userId, isAdmin),
       );
+      onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -270,6 +271,22 @@ function AdminSettings({ community }: { community: Community }) {
         </ul>
       )}
     </Molecule.SettingsSection>
+  );
+}
+
+function AdminsTab({ community }: { community: Community }) {
+  const [version, setVersion] = useState(0);
+
+  return (
+    <>
+      <AdminSettings
+        community={community}
+        onChanged={() => setVersion((current) => current + 1)}
+      />
+      {community.role === "owner" && (
+        <BotAccessSettings communityId={community.id} version={version} />
+      )}
+    </>
   );
 }
 
@@ -430,408 +447,6 @@ function DangerZone({ community }: { community: Community }) {
   );
 }
 
-function ConnectionSwitch({
-  community,
-  setting,
-  label,
-  description,
-}: {
-  community: Community;
-  setting: CommunityConnectionSetting;
-  label: string;
-  description: string;
-}) {
-  const updateCommunity = useCommunityStore((state) => state.updateCommunity);
-  const [on, setOn] = useState(community[setting] !== false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function toggle(value: boolean) {
-    setSaving(true);
-    setError(null);
-    try {
-      const updated = await updateCommunity(community.id, { [setting]: value });
-      setOn(updated[setting] !== false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Molecule.SettingsRow label={label} description={description}>
-        <Molecule.ReadOnlyGate action="change this">
-          <Switch checked={on} loading={saving} onChange={toggle} />
-        </Molecule.ReadOnlyGate>
-      </Molecule.SettingsRow>
-      {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-    </div>
-  );
-}
-
-function TwitchSettings({ community }: { community: Community }) {
-  const [login, setLogin] = useState(community.twitchLogin ?? null);
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    getOAuthProviders()
-      .then((providers) => setEnabled(providers.includes("twitch")))
-      .catch(() => setEnabled(false));
-  }, []);
-
-  if (!login && enabled === false) return null;
-
-  async function connect() {
-    const { token } = useAuthStore.getState();
-    if (!token) return;
-    setPending(true);
-    setError(null);
-    try {
-      await startOAuth("twitch", token, community.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-      setPending(false);
-    }
-  }
-
-  async function disconnect() {
-    const { token } = useAuthStore.getState();
-    if (!token) return;
-    setPending(true);
-    setError(null);
-    try {
-      await disconnectCommunityTwitch(token, community.id);
-      setLogin(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Molecule.SettingsSection
-      title="Twitch"
-      description="Connect the community’s Twitch channel. While it’s live, members see a LIVE badge on the community."
-    >
-      <OAuthConnectionRow
-        provider="twitch"
-        title="Twitch"
-        status={login ? `Connected to twitch.tv/${login}` : "Not connected"}
-      >
-        {login ? (
-          <Atom.Button size="small" variant="secondary" loading={pending} onClick={disconnect}>
-            Disconnect
-          </Atom.Button>
-        ) : (
-          <Atom.Button size="small" loading={pending} disabled={enabled !== true} onClick={connect}>
-            Connect
-          </Atom.Button>
-        )}
-      </OAuthConnectionRow>
-      {login && (
-        <div className="flex flex-col gap-4">
-          <ConnectionSwitch
-            community={community}
-            setting="showTwitchLive"
-            label="Live status"
-            description="Show a LIVE badge while the channel is streaming, and a countdown to the next scheduled stream."
-          />
-          <ConnectionSwitch
-            community={community}
-            setting="showTwitchClips"
-            label="Clips tab"
-            description="Show the channel’s most-watched Twitch clips in a Clips tab."
-          />
-        </div>
-      )}
-      {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-    </Molecule.SettingsSection>
-  );
-}
-
-async function discordStatus(communityId: number) {
-  const { token } = useAuthStore.getState();
-  if (!token) return null;
-  return (await getCommunity(token, String(communityId)))?.discord ?? null;
-}
-
-function DiscordSettings({ community }: { community: Community }) {
-  const [server, setServer] = useState<({ name: string } & DiscordStatus) | null>(
-    community.discordGuildName
-      ? {
-          name: community.discordGuildName,
-          online: community.discord?.online ?? null,
-          inviteUrl: community.discord?.inviteUrl ?? null,
-        }
-      : null,
-  );
-  const [choice, setChoice] = useState<PendingServers | null>(() =>
-    readDiscordServers(community.id),
-  );
-  const [enabled, setEnabled] = useState<boolean | null>(null);
-  const [pending, setPending] = useState(false);
-  const [picking, setPicking] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [setup, setSetup] = useState(false);
-  const [step, setStep] = useState<"pick" | "setup">("pick");
-  const [checking, setChecking] = useState(false);
-  const [stillOff, setStillOff] = useState(false);
-  const waiting = server !== null && server.online === null;
-
-  useEffect(() => {
-    getOAuthProviders()
-      .then((providers) => setEnabled(providers.includes("discord")))
-      .catch(() => setEnabled(false));
-  }, []);
-
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(async () => {
-      const discord = await discordStatus(community.id).catch(() => null);
-      if (!discord) return;
-      setServer((current) => current && { ...current, ...discord });
-      if (discord.online !== null) setSetup(false);
-    }, DISCORD_CHECK_MS);
-    return () => clearInterval(timer);
-  }, [waiting, community.id]);
-
-  if (!server && !choice && enabled === false) return null;
-
-  async function checkNow() {
-    setChecking(true);
-    setError(null);
-    try {
-      const discord = await discordStatus(community.id);
-      if (!discord) return;
-      setServer((current) => current && { ...current, ...discord });
-      if (discord.online !== null) setSetup(false);
-      setStillOff(discord.online === null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  async function connect() {
-    const { token } = useAuthStore.getState();
-    if (!token) return;
-    setPending(true);
-    setError(null);
-    try {
-      await startOAuth("discord", token, community.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-      setPending(false);
-    }
-  }
-
-  function closeChoice() {
-    clearDiscordServers();
-    setChoice(null);
-  }
-
-  function closeModal() {
-    closeChoice();
-    setSetup(false);
-    setStillOff(false);
-    setError(null);
-  }
-
-  async function pick(serverId: string) {
-    const { token } = useAuthStore.getState();
-    if (!token || !choice) return;
-    setPicking(serverId);
-    setError(null);
-    try {
-      const { name, online, inviteUrl } = await connectDiscordServer(token, choice.token, serverId);
-      setServer({ name, online, inviteUrl });
-      closeChoice();
-      if (online === null) {
-        setStep("setup");
-        setSetup(true);
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setPicking(null);
-    }
-  }
-
-  async function disconnect() {
-    const { token } = useAuthStore.getState();
-    if (!token) return;
-    setPending(true);
-    setError(null);
-    try {
-      await disconnectCommunityDiscord(token, community.id);
-      setServer(null);
-      setStillOff(false);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Molecule.SettingsSection
-      title="Discord"
-      description="Connect the community’s Discord server, and choose what Orbis posts to its channels."
-    >
-      <div className="flex flex-col divide-y divide-divider">
-        <Molecule.SettingsPart
-          title="Online count and invite"
-          description="Show how many people are online in the server, with a button to join it. Only the online count and invite link are read, and nothing is added to your server."
-        >
-          <OAuthConnectionRow
-            provider="discord"
-            title="Server"
-            status={
-              server
-                ? `Connected to ${server.name}${
-                    server.online === null ? "" : ` · ${server.online.toLocaleString()} online`
-                  }`
-                : "Not connected"
-            }
-          >
-            {server ? (
-              <Atom.Button size="small" variant="secondary" loading={pending} onClick={disconnect}>
-                Disconnect
-              </Atom.Button>
-            ) : (
-              <Atom.Button
-                size="small"
-                loading={pending}
-                disabled={enabled !== true}
-                onClick={connect}
-              >
-                Connect
-              </Atom.Button>
-            )}
-          </OAuthConnectionRow>
-          {server && server.online === null && (
-            <div className="flex flex-col items-start gap-2">
-              <p className="text-xs text-muted">
-                The connection isn’t finished. To show the online count, turn on the server
-                widget:
-              </p>
-              <DiscordWidgetSteps server={server.name} />
-              <p className="text-xs text-muted">
-                Orbis checks every 5 minutes. After you turn it on, it can take a couple of minutes
-                to show up here.
-              </p>
-              <Atom.Button size="small" variant="secondary" loading={checking} onClick={checkNow}>
-                Check now
-              </Atom.Button>
-              {stillOff && !setup && <p className="text-xs text-muted">The widget is still off.</p>}
-            </div>
-          )}
-          {server && (
-            <div className="flex flex-col gap-4">
-              <ConnectionSwitch
-                community={community}
-                setting="showDiscordOnline"
-                label="Online count"
-                description="Show how many people are online in the server."
-              />
-              <ConnectionSwitch
-                community={community}
-                setting="showDiscordInvite"
-                label="Join button"
-                description="Link the Discord pill on the cover photo to the server’s invite, so people can join."
-              />
-            </div>
-          )}
-          {server && server.online !== null && !server.inviteUrl && (
-            <p className="text-xs text-muted">
-              To add a Join Discord button, pick an Invite Channel in your Discord server’s
-              settings, under Engagement, then Server Widget.
-            </p>
-          )}
-          {error && !choice && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-        </Molecule.SettingsPart>
-        <DiscordChannelSettings community={community} />
-        <DiscordChartSettings community={community} />
-      </div>
-      <Molecule.Dialog
-        open={choice !== null || setup}
-        onCancel={picking ? undefined : closeModal}
-        mask={{ closable: !picking }}
-        closable={!picking}
-        width={440}
-        centered
-      >
-        {step === "setup" && server ? (
-          <div className="flex flex-col gap-6">
-            <Molecule.ModalHeader
-              eyebrow="Connect Discord"
-              title="One more step."
-              description={`${server.name} is connected. To show how many people are online there, turn on its server widget in Discord.`}
-            />
-            <DiscordWidgetSteps server={server.name} />
-            <p className="text-[13px] text-muted">
-              Orbis checks every 5 minutes. Until the widget is on, you’ll see a reminder on your
-              home page.
-            </p>
-            {stillOff && (
-              <p className="text-[13px] text-muted">
-                The widget is still off. If you just turned it on, give it a couple of minutes.
-              </p>
-            )}
-            {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-            <div className="flex justify-end gap-2">
-              <Atom.Button variant="secondary" onClick={closeModal}>
-                Do it later
-              </Atom.Button>
-              <Atom.Button loading={checking} onClick={checkNow}>
-                Check now
-              </Atom.Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-6">
-            <Molecule.ModalHeader
-              eyebrow="Connect Discord"
-              title="Pick your server."
-              description="These are the servers you own or can manage."
-            />
-            <ul className="flex max-h-80 flex-col gap-1 overflow-y-auto">
-              {choice?.options.map((option) => (
-                <li key={option.id} className="flex items-center gap-3 rounded-md py-1.5">
-                  <Atom.Avatar
-                    size="sm"
-                    label={option.name}
-                    src={option.iconUrl}
-                    seed={option.id}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                    {option.name}
-                  </span>
-                  <Atom.Button
-                    size="small"
-                    loading={picking === option.id}
-                    disabled={picking !== null && picking !== option.id}
-                    onClick={() => pick(option.id)}
-                  >
-                    Connect
-                  </Atom.Button>
-                </li>
-              ))}
-            </ul>
-            {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-          </div>
-        )}
-      </Molecule.Dialog>
-    </Molecule.SettingsSection>
-  );
-}
-
 export function CommunitySettings({
   community,
   aside,
@@ -865,7 +480,7 @@ export function CommunitySettings({
           key: "admins",
           label: "Admins",
           icon: <ShieldCheck size={16} aria-hidden />,
-          content: <AdminSettings community={community} />,
+          content: <AdminsTab community={community} />,
         },
         {
           key: "bans",
@@ -880,16 +495,10 @@ export function CommunitySettings({
           content: <InviteSettings community={community} />,
         },
         {
-          key: "connections",
-          label: "Connections",
+          key: "links",
+          label: "Links",
           icon: <Link2 size={16} aria-hidden />,
-          content: (
-            <>
-              <TwitchSettings community={community} />
-              <DiscordSettings community={community} />
-              <LinksSettings community={community} />
-            </>
-          ),
+          content: <LinksSettings community={community} />,
         },
       ]}
     />

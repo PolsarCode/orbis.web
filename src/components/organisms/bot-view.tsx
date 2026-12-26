@@ -1,6 +1,6 @@
 "use client";
 
-import { Checkbox, InputNumber, Popconfirm, Select, Switch } from "antd";
+import { InputNumber, Select, Switch } from "antd";
 import { ChartColumn, Hash, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -8,32 +8,30 @@ import * as Atom from "@atom";
 import * as Molecule from "@molecule";
 import * as Template from "@template";
 import {
-  disconnectBot,
-  getBotAdmins,
   getBotChannels,
   getCommunityBot,
   getExpMembers,
+  getOAuthProviders,
   saveBotExp,
-  setBotAccess,
-  type BotAdmin,
   type BotChannel,
   type Community,
   type CommunityBot,
   type ExpRule,
   type OAuthProvider,
 } from "@/lib/api";
-import { displayName } from "@/lib/display-name";
-import { OAUTH_PROVIDERS, oauthColors, oauthLabels, startOAuth } from "@/lib/oauth";
+import { oauthColors } from "@/lib/oauth";
 import { useReadOnly } from "@/lib/read-only";
 import { useTabScroller } from "@/lib/use-tab-scroller";
 import { useSignOutRedirect } from "@/lib/use-sign-out-redirect";
 import { requireToken, useAuthStore } from "@/stores/auth-store";
 import { useCommunityStore } from "@/stores/community-store";
 import { BotAnalytics } from "./bot-analytics";
+import { DiscordSettings } from "./discord-settings";
 import { ExpMemberRows, useExpMembers } from "./exp-leaderboard";
-import { OAuthConnectionRow, OAuthIcon } from "./oauth-buttons";
+import { OAuthIcon } from "./oauth-buttons";
 import { PageTour } from "./onboarding";
 import { PanelHeading, SidePanel } from "./side-panel";
+import { TwitchSettings } from "./twitch-settings";
 
 const MAX_AMOUNT = 1000;
 const TOP_MEMBERS = 5;
@@ -43,11 +41,6 @@ const waits = [1, 5, 10, 30].map((minutes) => ({
   label: minutes === 1 ? "1 minute" : `${minutes} minutes`,
 }));
 const waitOptions = [...waits, { value: 60, label: "1 hour" }];
-
-const connectLabels: Record<OAuthProvider, string> = {
-  discord: "Add to server",
-  twitch: "Connect channel",
-};
 
 const botTabs = [
   { value: "analytics", label: "Analytics", icon: <ChartColumn size={16} /> },
@@ -86,11 +79,6 @@ function BotTabs({ communityId, tab }: { communityId: number; tab: BotTab }) {
     </nav>
   );
 }
-
-const disconnectNotes: Record<OAuthProvider, string> = {
-  discord: "The bot leaves your server and stops counting messages there.",
-  twitch: "The bot leaves your chat and stops counting messages there.",
-};
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -143,101 +131,45 @@ function CommunityPicker({
   );
 }
 
-function BotConnections({
-  communityId,
+function ConnectionSettings({
+  community,
   bot,
   onChanged,
 }: {
-  communityId: number;
+  community: Community;
   bot: CommunityBot;
   onChanged: () => Promise<void>;
 }) {
-  const [pending, setPending] = useState<OAuthProvider | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const readOnly = useReadOnly();
+  const [providers, setProviders] = useState<OAuthProvider[] | null>(null);
 
-  async function connect(platform: OAuthProvider) {
-    setPending(platform);
-    setError(null);
-    try {
-      await startOAuth(platform, requireToken(), communityId, "bot");
-    } catch (e) {
-      setError(errorText(e));
-      setPending(null);
-    }
-  }
+  useEffect(() => {
+    let ignore = false;
+    getOAuthProviders()
+      .catch(() => [])
+      .then((loaded) => {
+        if (!ignore) setProviders(loaded);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
-  async function disconnect(platform: OAuthProvider) {
-    setPending(platform);
-    setError(null);
-    try {
-      await disconnectBot(requireToken(), communityId, platform);
-      await onChanged();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setPending(null);
-    }
-  }
+  if (!providers) return <Atom.Loader />;
 
   return (
-    <div>
-      <Molecule.SettingsSection
-        title="Connections"
-        description="Each community can connect one Discord server and one Twitch channel. Once connected, Orbis counts how many messages each person sends, but never saves what they say. Let your members know first."
-      >
-        {OAUTH_PROVIDERS.map((platform) => {
-          const connection = bot[platform];
-          return (
-            <OAuthConnectionRow
-              key={platform}
-              provider={platform}
-              title={oauthLabels[platform]}
-              status={
-                connection
-                  ? `Connected to ${connection.name ?? oauthLabels[platform]}`
-                  : "Not connected"
-              }
-            >
-              {connection ? (
-                <Popconfirm
-                  title={`Disconnect ${oauthLabels[platform]}?`}
-                  description={
-                    <span className="block max-w-64">
-                      {disconnectNotes[platform]} Members keep the EXP they earned.
-                    </span>
-                  }
-                  okText="Disconnect"
-                  disabled={readOnly}
-                  onConfirm={() => disconnect(platform)}
-                >
-                  <Atom.Button
-                    size="small"
-                    variant="secondary"
-                    aria-label={`Disconnect ${oauthLabels[platform]}`}
-                    loading={pending === platform}
-                    disabled={readOnly}
-                  >
-                    Disconnect
-                  </Atom.Button>
-                </Popconfirm>
-              ) : (
-                <Molecule.ReadOnlyGate action="connect the bot">
-                  <Atom.Button
-                    size="small"
-                    loading={pending === platform}
-                    onClick={() => connect(platform)}
-                  >
-                    {connectLabels[platform]}
-                  </Atom.Button>
-                </Molecule.ReadOnlyGate>
-              )}
-            </OAuthConnectionRow>
-          );
-        })}
-        {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-      </Molecule.SettingsSection>
-    </div>
+    <>
+      <DiscordSettings
+        community={community}
+        enabled={providers.includes("discord")}
+        onChanged={onChanged}
+      />
+      <TwitchSettings
+        community={community}
+        bot={bot}
+        enabled={providers.includes("twitch")}
+        onChanged={onChanged}
+      />
+    </>
   );
 }
 
@@ -543,91 +475,6 @@ function ExpSettings({
   );
 }
 
-function AccessSettings({ communityId }: { communityId: number }) {
-  const [admins, setAdmins] = useState<BotAdmin[] | null>(null);
-  const [saving, setSaving] = useState<Set<number>>(new Set());
-  const [error, setError] = useState<string | null>(null);
-  const readOnly = useReadOnly();
-
-  useEffect(() => {
-    let ignore = false;
-    getBotAdmins(requireToken(), communityId)
-      .then((loaded) => {
-        if (!ignore) setAdmins(loaded);
-      })
-      .catch((e) => {
-        if (!ignore) setError(errorText(e));
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [communityId]);
-
-  async function toggle(id: number, allowed: boolean) {
-    setSaving((current) => new Set(current).add(id));
-    setError(null);
-    try {
-      await setBotAccess(requireToken(), communityId, id, allowed);
-      setAdmins(
-        (current) =>
-          current?.map((admin) => (admin.id === id ? { ...admin, allowed } : admin)) ?? null,
-      );
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setSaving((current) => {
-        const next = new Set(current);
-        next.delete(id);
-        return next;
-      });
-    }
-  }
-
-  return (
-    <div>
-      <Molecule.SettingsSection
-        title="Access"
-        description="By default, only you can see this page. Check the admins who can use it too. They can change everything here except this list."
-      >
-        {!admins && !error && <Atom.Loader />}
-        {admins?.length === 0 && (
-          <p className="text-sm text-muted">
-            This community has no other admins. Make someone an admin from the{" "}
-            <Atom.TextLink href={`/communities/${communityId}`}>member list</Atom.TextLink> first.
-          </p>
-        )}
-        {admins && admins.length > 0 && (
-          <ul className="flex flex-col gap-4">
-            {admins.map((admin) => (
-              <li key={admin.id}>
-                <label className="flex cursor-pointer items-center gap-3">
-                  <Atom.Avatar
-                    label={displayName(admin)}
-                    src={admin.avatarUrl}
-                    seed={admin.id}
-                    size="sm"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-semibold">{displayName(admin)}</span>
-                    <span className="truncate text-xs text-muted">@{admin.username}</span>
-                  </span>
-                  <Checkbox
-                    aria-label={`Let ${displayName(admin)} use the bot page`}
-                    checked={admin.allowed}
-                    disabled={readOnly || saving.has(admin.id)}
-                    onChange={(event) => toggle(admin.id, event.target.checked)}
-                  />
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-        {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
-      </Molecule.SettingsSection>
-    </div>
-  );
-}
-
 function TopMembers({ communityId }: { communityId: number }) {
   const [open, setOpen] = useState(false);
   const { members, nextPage, failed, loading, load } = useExpMembers(getExpMembers, communityId);
@@ -731,8 +578,16 @@ function CommunityBotSettings({
               </div>
               {tab === "settings" && (
                 <>
-                  <BotConnections communityId={community.id} bot={bot} onChanged={load} />
-                  {community.role === "owner" && <AccessSettings communityId={community.id} />}
+                  <ConnectionSettings community={community} bot={bot} onChanged={load} />
+                  {community.role === "owner" && (
+                    <p className="text-sm text-muted">
+                      Choose which admins can use this page in{" "}
+                      <Atom.TextLink href={`/communities/${community.id}/settings?tab=admins`}>
+                        community settings
+                      </Atom.TextLink>
+                      .
+                    </p>
+                  )}
                 </>
               )}
             </>

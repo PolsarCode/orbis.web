@@ -441,7 +441,7 @@ export const pageTours = {
       target: "bot-settings-tab",
       placement: "bottom",
       title: "Connect the bot",
-      description: "Add your Discord server and Twitch channel here. Owners also choose which admins can use this page.",
+      description: "Add your Discord server and Twitch channel here, then choose what shows on Orbis and what gets posted. Owners choose which admins can use this page in the community’s settings, under Admins.",
     },
   ],
   reports: [

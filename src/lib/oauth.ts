@@ -1,15 +1,8 @@
-import {
-  getOAuthUrl,
-  getSteamConnectUrl,
-  type DiscordServer,
-  type OAuthProvider,
-  type OAuthTarget,
-} from "./api";
+import { getOAuthUrl, getSteamConnectUrl, type OAuthProvider } from "./api";
 
 const NONCE_KEY = "oauth-nonce";
 const SIGNUP_KEY = "oauth-signup";
 const AVATAR_KEY = "oauth-avatar";
-const SERVERS_KEY = "oauth-discord-servers";
 const RETURN_KEY = "oauth-return";
 
 export type PendingSignup = {
@@ -23,12 +16,6 @@ export type PendingAvatar = {
   provider: OAuthProvider;
   url: string;
   token: string;
-};
-
-export type PendingServers = {
-  communityId: number;
-  token: string;
-  options: DiscordServer[];
 };
 
 export const OAUTH_PROVIDERS: OAuthProvider[] = ["discord", "twitch"];
@@ -69,13 +56,12 @@ export async function startOAuth(
   provider: OAuthProvider,
   token?: string,
   communityId?: number,
-  target?: OAuthTarget,
   client: "web" | "mobile" = "web",
-  returnTo = target === "bot" ? `/bot?community=${communityId}&tab=settings` : null,
+  returnTo = communityId !== undefined ? `/bot?community=${communityId}&tab=settings` : null,
 ) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   sessionStorage.setItem(NONCE_KEY, nonce);
-  const url = await getOAuthUrl(provider, nonce, token, communityId, client, target);
+  const url = await getOAuthUrl(provider, nonce, token, communityId, client);
   if (returnTo) sessionStorage.setItem(RETURN_KEY, returnTo);
   else sessionStorage.removeItem(RETURN_KEY);
   window.location.assign(url);
@@ -136,27 +122,6 @@ export function readPendingAvatar(): PendingAvatar | null {
 
 export function clearPendingAvatar() {
   sessionStorage.removeItem(AVATAR_KEY);
-}
-
-export function saveDiscordServers(servers: PendingServers) {
-  sessionStorage.setItem(SERVERS_KEY, JSON.stringify(servers));
-}
-
-export function readDiscordServers(communityId: number): PendingServers | null {
-  try {
-    const servers = JSON.parse(sessionStorage.getItem(SERVERS_KEY) ?? "null");
-    return servers?.communityId === communityId &&
-      typeof servers.token === "string" &&
-      Array.isArray(servers.options)
-      ? servers
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function clearDiscordServers() {
-  sessionStorage.removeItem(SERVERS_KEY);
 }
 
 export async function startSteamConnect(token: string) {
