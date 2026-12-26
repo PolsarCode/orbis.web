@@ -36,6 +36,9 @@ function InviteSettings({
   channels: BotChannel[] | null;
 }) {
   const [channelId, setChannelId] = useState(server.inviteChannelId);
+  const [broken, setBroken] = useState(
+    server.inviteChannelId !== null && server.inviteUrl === null,
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = channels?.find(({ id }) => id === channelId)?.name;
@@ -47,6 +50,7 @@ function InviteSettings({
       if (next) await setDiscordInvite(requireToken(), community.id, next);
       else await removeDiscordInvite(requireToken(), community.id);
       setChannelId(next);
+      setBroken(false);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -56,6 +60,7 @@ function InviteSettings({
 
   function status() {
     if (!channelId) return "Off";
+    if (broken) return "Not working. Pick a channel again";
     return name ? `People join in #${name}` : "On";
   }
 
@@ -65,16 +70,16 @@ function InviteSettings({
         label="Join button"
         status={status()}
         channels={channels}
-        value={channelId}
+        value={broken ? null : channelId}
         on={channelId !== null}
         pending={pending}
         onPick={save}
         onRemove={() => save(null)}
       />
       <p className="text-xs text-muted">
-        Anyone who can see this community can join your server through this channel. Turning it off
-        hides the button, but invite links people already have keep working until you delete them in
-        Discord.
+        Anyone who can see this community can join your server through this channel. If the invite is
+        deleted in Discord, Orbis makes a new one. To stop people joining, turn this off first, then
+        delete the invite in Discord.
       </p>
       {error && <Atom.ErrorMessage>{error}</Atom.ErrorMessage>}
     </div>
