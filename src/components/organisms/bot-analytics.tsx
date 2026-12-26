@@ -254,12 +254,10 @@ function EmptyAnalytics({ children, action }: { children: ReactNode; action?: Re
 export function BotAnalytics({
   communityId,
   bot,
-  expHref,
   settingsHref,
 }: {
   communityId: number;
   bot: CommunityBot;
-  expHref: string;
   settingsHref: string;
 }) {
   const [range, setRange] = useState(30);
@@ -350,10 +348,8 @@ export function BotAnalytics({
           options={ranges}
           onChange={setRange}
         />
-        {activity && activity.messages > 0 && !(connected && bot.expEnabled) && (
-          <p className="text-xs text-muted">
-            {connected ? "EXP is off, so new messages aren’t counted." : "The bot isn’t connected."}
-          </p>
+        {activity && activity.messages > 0 && !connected && (
+          <p className="text-xs text-muted">The bot isn’t connected.</p>
         )}
       </div>
       {failed && (

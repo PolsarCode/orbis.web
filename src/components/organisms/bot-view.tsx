@@ -796,7 +796,6 @@ function CommunityBotSettings({
                 <BotAnalytics
                   communityId={community.id}
                   bot={bot}
-                  expHref={botHref(community.id, "exp")}
                   settingsHref={botHref(community.id, "settings")}
                 />
               )}
