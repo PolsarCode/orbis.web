@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-24",
+  "versions": ["v0.139.0", "v0.139.1", "v0.139.2"],
+  "entries": [
+    {
+      "type": "improved",
+      "title": "Orbis is now all about games",
+      "description": "Your library, search, charts, and calendar now focus only on games. Anime and manga are gone, along with their library entries, updates, charts, and the posts and comments on their pages. Your community, forum, and profile posts are still here."
+    },
+    {
+      "type": "improved",
+      "title": "Game details now come from IGDB",
+      "description": "Game pages, search, lists, and weekly charts now use information from IGDB. You'll find a link to the game's IGDB page on its profile."
+    },
+    {
+      "type": "improved",
+      "title": "Games in the spotlight when you log in",
+      "description": "The log in and sign up pages now feature games from people's public libraries instead of anime.",
+      "platforms": ["web"]
+    },
+    {
+      "type": "fixed",
+      "title": "Hashtags in chart comments",
+      "description": "You can now use hashtags when you comment on a weekly chart. Before, comments with a hashtag couldn't be posted there."
+    }
+  ]
+}
