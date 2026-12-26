@@ -1,7 +1,7 @@
 "use client";
 
 import { InputNumber, Select, Switch } from "antd";
-import { ChartColumn, Hash, Plus, Settings, Sparkles, Trash2 } from "lucide-react";
+import { ChartColumn, Hash, Plus, Settings, Sparkles, Terminal, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as Atom from "@atom";
@@ -46,6 +46,7 @@ const waitOptions = [...waits, { value: 60, label: "1 hour" }];
 const botTabs = [
   { value: "analytics", label: "Analytics", icon: <ChartColumn size={16} /> },
   { value: "rewards", label: "Rewards", icon: <Sparkles size={16} /> },
+  { value: "commands", label: "Commands", icon: <Terminal size={16} /> },
   { value: "settings", label: "Settings", icon: <Settings size={16} /> },
 ] as const;
 
@@ -585,14 +586,16 @@ function CommunityBotSettings({ community, tab }: { community: Community; tab: B
               <div hidden={tab !== "rewards"}>
                 <ExpSettings key={version} communityId={community.id} bot={bot} onSaved={setBot} />
               </div>
+              {tab === "commands" && (
+                <CommandSettings
+                  communityId={community.id}
+                  bot={bot}
+                  onToggled={commandToggled}
+                />
+              )}
               {tab === "settings" && (
                 <>
                   <ConnectionSettings community={community} bot={bot} onChanged={load} />
-                  <CommandSettings
-                    communityId={community.id}
-                    bot={bot}
-                    onToggled={commandToggled}
-                  />
                   {community.role === "owner" && (
                     <p className="text-sm text-muted">
                       Choose which admins can use this page in{" "}

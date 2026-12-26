@@ -902,7 +902,7 @@ function LibraryPages({ page }: { page: LibraryPage | null }) {
     <nav
       aria-label="Catalog pages"
       data-tour="library-pages"
-      className="hidden shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 authenticated:flex sm:px-8"
+      className="hidden shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 [scrollbar-width:none] authenticated:flex sm:px-8"
     >
       {libraryPages.map(({ value, label, icon }) => (
         <Atom.TabLink

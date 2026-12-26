@@ -285,7 +285,7 @@ function ProfileTabs({ profile, tab }: { profile: Profile; tab: Tab }) {
       style={tabsFade}
       aria-label="Profile sections"
       data-tour="profile-tabs"
-      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 sm:px-8"
+      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 [scrollbar-width:none] sm:px-8"
     >
       {tabs
         .filter(

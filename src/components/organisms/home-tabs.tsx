@@ -21,7 +21,7 @@ export function HomeTabs({ tab }: { tab: HomeTab }) {
       style={tabsFade}
       aria-label="Home sections"
       data-tour="home-tabs"
-      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 sm:px-8"
+      className="flex shrink-0 items-end gap-6 overflow-x-auto border-b border-divider px-4 [scrollbar-width:none] sm:px-8"
     >
       {homeTabs.map(({ value, label, icon }) => (
         <Atom.TabLink

@@ -438,10 +438,16 @@ export const pageTours = {
       description: "Members earn EXP for chatting. Choose how much a message earns, set custom amounts for Discord channels, or turn it off.",
     },
     {
+      target: "bot-commands-tab",
+      placement: "bottom",
+      title: "Pick your commands",
+      description: "Turn each bot command on or off for Twitch and Discord.",
+    },
+    {
       target: "bot-settings-tab",
       placement: "bottom",
       title: "Connect the bot",
-      description: "Add your Discord server and Twitch channel here, then choose what shows on Orbis, what gets posted, and which commands the bot answers. Owners choose which admins can use this page in the community’s settings, under Admins.",
+      description: "Add your Discord server and Twitch channel here, then choose what shows on Orbis and what gets posted. Owners choose which admins can use this page in the community’s settings, under Admins.",
     },
   ],
   reports: [

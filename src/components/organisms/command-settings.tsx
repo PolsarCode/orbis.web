@@ -22,7 +22,13 @@ export function CommandSettings({
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
-  if (!bot.discord && !bot.twitch) return null;
+  if (!bot.discord && !bot.twitch) {
+    return (
+      <p className="rounded-lg border border-dashed border-divider px-4 py-8 text-center text-sm text-muted">
+        Connect Discord or Twitch first, then choose which commands the bot answers.
+      </p>
+    );
+  }
 
   async function toggle(name: string, platform: OAuthProvider, enabled: boolean) {
     const key = `${name}:${platform}`;
