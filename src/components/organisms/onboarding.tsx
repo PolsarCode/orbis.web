@@ -432,10 +432,10 @@ export const pageTours = {
       description: "Messages, active members, and EXP from your Discord server and Twitch channel.",
     },
     {
-      target: "bot-exp-tab",
+      target: "bot-rewards-tab",
       placement: "bottom",
       title: "Reward chatting",
-      description: "Choose how much EXP a message earns, and set custom amounts for Discord channels.",
+      description: "Members earn EXP for chatting. Choose how much a message earns, set custom amounts for Discord channels, or turn it off.",
     },
     {
       target: "bot-settings-tab",

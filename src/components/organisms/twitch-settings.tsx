@@ -48,7 +48,8 @@ export function TwitchSettings({
       {!login && (
         <p className="text-xs text-muted">
           This adds the Orbis bot to your chat. It counts how many messages each person sends, but
-          never saves what they say. Let your members know first.
+          never saves what they say. Members also start earning EXP, which you can change under
+          Rewards. Let them know first.
         </p>
       )}
       {login && !bot.twitch && enabled && (

@@ -3,7 +3,7 @@
 import { Input, Popconfirm, Tooltip } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import { Send } from "lucide-react";
-import { Fragment, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import * as Atom from "@atom";
 import * as Molecule from "@molecule";
 import {
@@ -14,29 +14,15 @@ import {
   updateDiscordChartChannel,
   type BotChannel,
   type Community,
-  type DiscordChartChannel,
 } from "@/lib/api";
 import { useReadOnly } from "@/lib/read-only";
 import { weekRange } from "@/lib/time";
 import { useAuthStore } from "@/stores/auth-store";
-import {
-  DiscordSendSwitches,
-  DiscordWebhookConnection,
-  useDiscordWebhook,
-  type SendOption,
-} from "./discord-channel-settings";
+import { DiscordWebhookConnection, useDiscordWebhook } from "./discord-channel-settings";
 
 const MESSAGE_MAX = 500;
 
-const chartOptions: SendOption<"sendGames">[] = [
-  { key: "sendGames", label: "Games" },
-];
-
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const typeLabels = [
-  { key: "sendGames", label: "Games" },
-] as const;
 
 function currentWeek(now = new Date()) {
   const start = Date.UTC(
@@ -55,17 +41,9 @@ function currentWeek(now = new Date()) {
   };
 }
 
-const listFormat = new Intl.ListFormat("en-GB");
-
-function turnedOnLabels(channel: DiscordChartChannel) {
-  return typeLabels.filter(({ key }) => channel[key]).map(({ label }) => label);
-}
-
-function messageValues(channel: DiscordChartChannel): Record<string, string> {
+function messageValues(): Record<string, string> {
   const { week, year, startsAt, endsAt } = currentWeek();
-  const labels = turnedOnLabels(channel);
   return {
-    type: listFormat.format(labels.length ? labels : ["Games"]),
     date: new Date(startsAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -78,7 +56,7 @@ function messageValues(channel: DiscordChartChannel): Record<string, string> {
   };
 }
 
-const variables = ["type", "date", "dates", "week", "year"];
+const variables = ["date", "dates", "week", "year"];
 
 const MENTION = /@(everyone|here)\b/;
 
@@ -116,11 +94,10 @@ export function DiscordChartSettings({
   if (!channel && !hasServer) return null;
 
   const lost = Boolean(channel?.lostAt);
-  const values = channel ? messageValues(channel) : {};
+  const values = messageValues();
   const message = draft ?? channel?.message ?? "";
   const changed = message.trim() !== (channel?.message ?? "");
-  const turnedOn = channel ? turnedOnLabels(channel) : [];
-  const canSend = turnedOn.length > 0 && !readOnly && !lost;
+  const canSend = !readOnly && !lost;
 
   function editMessage(next: string) {
     setDraft(next);
@@ -164,7 +141,7 @@ export function DiscordChartSettings({
   return (
     <Molecule.SettingsPart
       title="Weekly charts"
-      description="Every Monday, post the week’s charts you turn on to a channel in your Discord server, together in one post with your message and links to their discussions on Orbis."
+      description="Every Monday, post the week’s games chart to a channel in your Discord server, with your message and a link to its discussion on Orbis."
     >
       <DiscordWebhookConnection
         title="Charts channel"
@@ -175,123 +152,92 @@ export function DiscordChartSettings({
         onDisconnect={disconnect}
       />
       {channel && (
-        <>
-          <DiscordSendSwitches
-            options={chartOptions}
-            values={channel}
-            saving={saving}
-            disabled={lost}
-            onToggle={(key, value) => save(key, { [key]: value })}
-          />
-          <form onSubmit={saveMessage} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-2">
-              <span className="text-[13px] font-semibold">Message</span>
-              <Input.TextArea
-                ref={textArea}
-                name="message"
-                maxLength={MESSAGE_MAX}
-                showCount
-                autoSize={{ minRows: 2, maxRows: 6 }}
-                placeholder="Hey @everyone! The {type} chart for week {week} is here."
-                value={message}
-                disabled={lost}
-                onChange={(event) => editMessage(event.target.value)}
-                onSelect={(event) => {
-                  const { selectionStart, selectionEnd } = event.currentTarget;
-                  caret.current = [selectionStart, selectionEnd];
-                }}
-              />
-            </label>
-            <div className="flex flex-col gap-2 text-xs text-muted">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span>Insert:</span>
-                {variables.map((name) => (
-                  <Tooltip key={name} title={values[name]}>
-                    <button
-                      type="button"
-                      disabled={lost}
-                      onClick={() => insertVariable(`{${name}}`)}
-                      className="focus-ring cursor-pointer rounded-full border border-divider bg-background px-2 py-0.5 font-mono text-foreground transition-colors hover:bg-rail-item disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {`{${name}}`}
-                    </button>
-                  </Tooltip>
-                ))}
-              </div>
-              <p>
-                Variables are filled in when the chart is posted. @everyone and @here notify
-                everyone in the channel.
-              </p>
+        <form onSubmit={saveMessage} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-2">
+            <span className="text-[13px] font-semibold">Message</span>
+            <Input.TextArea
+              ref={textArea}
+              name="message"
+              maxLength={MESSAGE_MAX}
+              showCount
+              autoSize={{ minRows: 2, maxRows: 6 }}
+              placeholder="Hey @everyone! The games chart for week {week} is here."
+              value={message}
+              disabled={lost}
+              onChange={(event) => editMessage(event.target.value)}
+              onSelect={(event) => {
+                const { selectionStart, selectionEnd } = event.currentTarget;
+                caret.current = [selectionStart, selectionEnd];
+              }}
+            />
+          </label>
+          <div className="flex flex-col gap-2 text-xs text-muted">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span>Insert:</span>
+              {variables.map((name) => (
+                <Tooltip key={name} title={values[name]}>
+                  <button
+                    type="button"
+                    disabled={lost}
+                    onClick={() => insertVariable(`{${name}}`)}
+                    className="focus-ring cursor-pointer rounded-full border border-divider bg-background px-2 py-0.5 font-mono text-foreground transition-colors hover:bg-rail-item disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {`{${name}}`}
+                  </button>
+                </Tooltip>
+              ))}
             </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold text-muted uppercase">Preview</span>
-              <div className="flex flex-col gap-2 rounded-md border border-divider bg-background p-3 text-[13px] [overflow-wrap:anywhere]">
-                {message.trim() && (
-                  <p className="whitespace-pre-wrap">{fillMessage(message.trim(), values)}</p>
-                )}
-                <p className="text-muted">
-                  {turnedOn.length > 1 ? (
-                    <>
-                      Join the discussion:{" "}
-                      {turnedOn.map((label, index) => (
-                        <Fragment key={label}>
-                          {index > 0 && " · "}
-                          <span className="text-accent">{label}</span>
-                        </Fragment>
-                      ))}
-                    </>
-                  ) : (
-                    <span className="text-accent">Join the discussion</span>
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Molecule.ReadOnlyGate action="change the message">
-                <Atom.Button
-                  type="submit"
-                  size="small"
-                  loading={saving === "message"}
-                  disabled={!changed || lost}
-                >
-                  Save
-                </Atom.Button>
-              </Molecule.ReadOnlyGate>
-              <Popconfirm
-                title="Send this week’s charts to Discord now?"
-                description={
-                  <span className="block max-w-64">
-                    Posts the {listFormat.format(turnedOn)}{" "}
-                    {turnedOn.length === 1 ? "chart" : "charts in one post"}
-                    {message.trim() ? " with the message above" : ""}
-                    {MENTION.test(message) ? ", which notifies everyone" : ""}. Monday’s post still
-                    goes out{changed ? " with your saved message" : ""}.
-                  </span>
-                }
-                okText="Send"
-                disabled={!canSend}
-                onConfirm={sendNow}
-              >
-                <Atom.Button
-                  size="small"
-                  variant="secondary"
-                  icon={<Send size={12} />}
-                  disabled={!canSend}
-                >
-                  Send now
-                </Atom.Button>
-              </Popconfirm>
-              {notice ? (
-                <span className="text-xs text-muted">{notice}</span>
-              ) : (
-                turnedOn.length === 0 &&
-                !lost && (
-                  <span className="text-xs text-muted">Turn on a chart to send it now.</span>
-                )
+            <p>
+              Variables are filled in when the chart is posted. @everyone and @here notify
+              everyone in the channel.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold text-muted uppercase">Preview</span>
+            <div className="flex flex-col gap-2 rounded-md border border-divider bg-background p-3 text-[13px] [overflow-wrap:anywhere]">
+              {message.trim() && (
+                <p className="whitespace-pre-wrap">{fillMessage(message.trim(), values)}</p>
               )}
+              <p className="text-accent">Join the discussion</p>
             </div>
-          </form>
-        </>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Molecule.ReadOnlyGate action="change the message">
+              <Atom.Button
+                type="submit"
+                size="small"
+                loading={saving === "message"}
+                disabled={!changed || lost}
+              >
+                Save
+              </Atom.Button>
+            </Molecule.ReadOnlyGate>
+            <Popconfirm
+              title="Send this week’s chart to Discord now?"
+              description={
+                <span className="block max-w-64">
+                  Posts the games chart
+                  {message.trim() ? " with the message above" : ""}
+                  {MENTION.test(message) ? ", which notifies everyone" : ""}. Monday’s post still
+                  goes out{changed ? " with your saved message" : ""}.
+                </span>
+              }
+              okText="Send"
+              disabled={!canSend}
+              onConfirm={sendNow}
+            >
+              <Atom.Button
+                size="small"
+                variant="secondary"
+                icon={<Send size={12} />}
+                disabled={!canSend}
+              >
+                Send now
+              </Atom.Button>
+            </Popconfirm>
+            {notice && <span className="text-xs text-muted">{notice}</span>}
+          </div>
+        </form>
       )}
       {(error ?? sendError) && <Atom.ErrorMessage>{error ?? sendError}</Atom.ErrorMessage>}
     </Molecule.SettingsPart>

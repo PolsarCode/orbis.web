@@ -32,7 +32,7 @@ type WebhookRequests<T, S> = {
   disconnect: (token: string, communityId: number) => Promise<void>;
 };
 
-export type SendOption<K extends string> = { key: K; label: string; description?: string };
+type SendOption<K extends string> = { key: K; label: string; description?: string };
 
 export function useDiscordWebhook<T extends WebhookChannel, S>(
   communityId: number,
@@ -169,7 +169,7 @@ export function DiscordWebhookConnection({
   );
 }
 
-export function DiscordSendSwitches<K extends string>({
+function DiscordSendSwitches<K extends string>({
   options,
   values,
   saving,

@@ -186,6 +186,6 @@ export const tips: Tip[] = [
   {
     id: "community-leaderboard",
     title: "See who chats the most",
-    body: "Communities that turn on EXP have a Leaderboard tab that ranks everyone by the EXP they earned in its Discord and Twitch chat.",
+    body: "Communities with EXP on have a Leaderboard tab that ranks everyone by the EXP they earned in its Discord and Twitch chat.",
   },
 ];

@@ -44,7 +44,7 @@ const waitOptions = [...waits, { value: 60, label: "1 hour" }];
 
 const botTabs = [
   { value: "analytics", label: "Analytics", icon: <ChartColumn size={16} /> },
-  { value: "exp", label: "EXP", icon: <Sparkles size={16} /> },
+  { value: "rewards", label: "Rewards", icon: <Sparkles size={16} /> },
   { value: "settings", label: "Settings", icon: <Settings size={16} /> },
 ] as const;
 
@@ -573,7 +573,7 @@ function CommunityBotSettings({
                   settingsHref={botHref(community.id, "settings")}
                 />
               )}
-              <div hidden={tab !== "exp"}>
+              <div hidden={tab !== "rewards"}>
                 <ExpSettings key={version} communityId={community.id} bot={bot} onSaved={setBot} />
               </div>
               {tab === "settings" && (

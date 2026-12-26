@@ -54,13 +54,13 @@ export default function PrivacyPage() {
           Discord server, or connects its Twitch channel on the Bot page, the
           Orbis bot joins and we count messages sent in its Discord server and Twitch chat. We
           store the Discord or Twitch account ID and how many messages it sent
-          each hour. If the community turns on EXP, we also store the
+          each hour. If the community has EXP on, which is the default, we also store the
           account’s display name, the EXP it earned, and when a message last
           counted. We never store what the messages say. This includes people
           without an Orbis account. If they connect that Discord or Twitch
           account to Orbis later, their past counts are linked to them, and other
           members of that community can see on their profile how many messages
-          they sent each day. Members of a community that turns on EXP can also
+          they sent each day. Members of a community with EXP on can also
           see a leaderboard of everyone’s EXP. Orbis members can turn both off
           for themselves in their settings for the community.
         </li>

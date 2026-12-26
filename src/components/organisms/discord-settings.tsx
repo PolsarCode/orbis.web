@@ -132,7 +132,7 @@ export function DiscordSettings({
   function hint() {
     if (!connection) return null;
     if (!server) {
-      return "This adds the Orbis bot to your server. It counts how many messages each person sends, but never saves what they say. Let your members know first.";
+      return "This adds the Orbis bot to your server. It counts how many messages each person sends, but never saves what they say. Members also start earning EXP, which you can change under Rewards. Let them know first.";
     }
     if (server.needsPermissions) {
       return "Orbis needs Manage Webhooks and Create Invite to post to your channels and add a Join button. Update its permissions to pick channels here.";

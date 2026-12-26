@@ -3033,15 +3033,12 @@ export type DiscordChartChannel = {
   guildName: string | null;
   channelId: string;
   isForum: boolean;
-  sendGames: boolean;
   message: string | null;
   lostAt: string | null;
   createdAt: string;
 };
 
-export type DiscordChartChannelSettings = Partial<
-  Pick<DiscordChartChannel, "sendGames" | "message">
->;
+export type DiscordChartChannelSettings = Partial<Pick<DiscordChartChannel, "message">>;
 
 export async function getDiscordChartChannel(
   token: string,
